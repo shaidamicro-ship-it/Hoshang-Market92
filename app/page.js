@@ -1,106 +1,182 @@
+
 "use client";
 
 import { useState } from "react";
 
-const sections = [
-  { name: "کاڵاکان", icon: "🛒", desc: "بەڕێوەبردنی کاڵاکان" },
-  { name: "دابینکەران", icon: "🏢", desc: "زانیاری کۆمپانیاکان" },
-  { name: "تێبینی", icon: "📝", desc: "تێبینی و بیرخستنەوەکان" },
-  { name: "ژمێریاری", icon: "🧮", desc: "پارە و حسابات" },
+const categories = [
+  "بازاڕ",
+  "مامۆستا یاسین",
+  "ڕەفیق",
+  "سەیداوە",
+  "چپس",
 ];
 
 export default function Home() {
-  const [active, setActive] = useState("");
+  const [section, setSection] = useState("");
+  const [products, setProducts] = useState({});
+  const [newProduct, setNewProduct] = useState("");
+  const [search, setSearch] = useState("");
+
+  function addProduct() {
+    if (!newProduct.trim() || !section) return;
+
+    setProducts((old) => ({
+      ...old,
+      [section]: [...(old[section] || []), {
+        id: Date.now(),
+        name: newProduct.trim(),
+      }],
+    }));
+
+    setNewProduct("");
+  }
+
+  function deleteProduct(id) {
+    setProducts((old) => ({
+      ...old,
+      [section]: (old[section] || []).filter(
+        (item) => item.id !== id
+      ),
+    }));
+  }
 
   return (
     <main style={{
       minHeight: "100vh",
-      background: "#f3f7f4",
-      padding: "22px",
+      background: "#f1f5f9",
+      padding: "24px",
       direction: "rtl",
-      fontFamily: "Arial, sans-serif",
-      color: "#173b2b"
+      fontFamily: "Arial",
+      color: "#14532d",
     }}>
-      <header style={{
-        background: "#145a3a",
-        color: "white",
-        padding: "28px 20px",
-        borderRadius: "20px",
-        textAlign: "center"
-      }}>
-        <h1 style={{ margin: 0, fontSize: "28px" }}>
-          هۆشەنگ مارکێت
-        </h1>
-        <p style={{ marginBottom: 0, color: "#d7eadf" }}>
-          سیستەمی بەڕێوەبردنی مارکێت
-        </p>
-      </header>
+      <h1 style={{ textAlign: "center" }}>هۆشەنگ مارکێت</h1>
 
-      <h2 style={{ marginTop: "30px" }}>
-        بەخێربێیت 🌿
-      </h2>
-      <p style={{ color: "#64776b" }}>
-        بەشی دڵخوازت هەڵبژێرە
-      </p>
-
-      <section style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        gap: "14px"
-      }}>
-        {sections.map((item) => (
+      {!section ? (
+        <>
+          <h2>کاڵاکان</h2>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "12px",
+          }}>
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSection(category)}
+                style={{
+                  padding: "24px 10px",
+                  background: "#14532d",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "12px",
+                  fontSize: "18px",
+                  cursor: "pointer",
+                }}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
           <button
-            key={item.name}
-            onClick={() => setActive(item.name)}
+            onClick={() => {
+              setSection("");
+              setSearch("");
+            }}
             style={{
-              background: "white",
-              border: active === item.name
-                ? "2px solid #218653"
-                : "1px solid #e1eae3",
-              borderRadius: "18px",
-              padding: "25px 10px",
-              textAlign: "center",
-              cursor: "pointer",
-              color: "#173b2b",
-              boxShadow: "0 3px 12px #00000008"
+              padding: "10px 18px",
+              border: "none",
+              borderRadius: "8px",
+              background: "#14532d",
+              color: "white",
             }}
           >
-            <div style={{ fontSize: "34px" }}>
-              {item.icon}
-            </div>
-            <h3 style={{ margin: "12px 0 5px" }}>
-              {item.name}
-            </h3>
-            <small style={{ color: "#718477" }}>
-              {item.desc}
-            </small>
+            ← گەڕانەوە
           </button>
-        ))}
-      </section>
 
-      {active && (
-        <div style={{
-          marginTop: "22px",
-          padding: "18px",
-          background: "#e1f1e6",
-          borderRadius: "14px",
-          textAlign: "center"
-        }}>
-          بەشی {active} هەڵبژێردرا.
-          <p style={{ marginBottom: 0 }}>
-            بەشی ناوەڕۆکەکە لە هەنگاوی داهاتوودا دروست دەکەین.
-          </p>
-        </div>
+          <h2>{section}</h2>
+
+          <input
+            value={newProduct}
+            onChange={(e) => setNewProduct(e.target.value)}
+            placeholder="ناوی کاڵا بنووسە"
+            style={{
+              width: "100%",
+              padding: "14px",
+              marginBottom: "10px",
+              borderRadius: "8px",
+              border: "1px solid #ccc",
+              boxSizing: "border-box",
+              fontSize: "16px",
+            }}
+          />
+
+          <button
+            onClick={addProduct}
+            style={{
+              width: "100%",
+              padding: "13px",
+              background: "#15803d",
+              color: "white",
+              border: "none",
+              borderRadius: "8px",
+              fontSize: "17px",
+            }}
+          >
+            + زیادکردنی کاڵا
+          </button>
+
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="گەڕان بە ناوی کاڵا..."
+            style={{
+              width: "100%",
+              padding: "12px",
+              marginTop: "18px",
+              borderRadius: "8px",
+              border: "1px solid #ccc",
+              boxSizing: "border-box",
+              fontSize: "16px",
+            }}
+          />
+
+          {(products[section] || [])
+            .filter((item) =>
+              item.name.includes(search)
+            )
+            .map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  background: "white",
+                  padding: "14px",
+                  marginTop: "10px",
+                  borderRadius: "8px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <span>{item.name}</span>
+                <button
+                  onClick={() => deleteProduct(item.id)}
+                  style={{
+                    background: "#dc2626",
+                    color: "white",
+                    border: "none",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                  }}
+                >
+                  سڕینەوە
+                </button>
+              </div>
+            ))}
+        </>
       )}
-
-      <footer style={{
-        textAlign: "center",
-        marginTop: "45px",
-        color: "#829187",
-        fontSize: "13px"
-      }}>
-        هۆشەنگ مارکێت © 2026
-      </footer>
     </main>
   );
 }
