@@ -1,8 +1,10 @@
 
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+
+const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 
 const categories = [
   "بازاڕ",
@@ -14,31 +16,89 @@ const categories = [
 
 export default function Products() {
   const [section, setSection] = useState("");
-  const [products, setProducts] = useState({});
+  const [products, setProducts] = useState([]);
   const [newProduct, setNewProduct] = useState("");
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
-  function addProduct() {
-    if (!newProduct.trim() || !section) return;
+  async function loadProducts(category) {
+    setLoading(true);
+    setMessage("");
 
-    setProducts((old) => ({
-      ...old,
-      [section]: [
-        ...(old[section] || []),
-        { id: Date.now(), name: newProduct.trim() },
-      ],
-    }));
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, category, created_at")
+      .eq("store_id", STORE_ID)
+      .eq("category", category)
+      .order("created_at", { ascending: false });
 
-    setNewProduct("");
+    if (error) {
+      setMessage("هەڵە لە وەرگرتنی کاڵاکان: " + error.message);
+    } else {
+      setProducts(data || []);
+    }
+
+    setLoading(false);
   }
 
-  function deleteProduct(id) {
-    setProducts((old) => ({
-      ...old,
-      [section]: (old[section] || []).filter(
-        (item) => item.id !== id
-      ),
-    }));
+  useEffect(() => {
+    if (section) loadProducts(section);
+  }, [section]);
+
+  async function addProduct() {
+    if (!newProduct.trim() || !section) return;
+
+    setLoading(true);
+    setMessage("");
+
+    const { error } = await supabase.from("products").insert({
+      store_id: STORE_ID,
+      name: newProduct.trim(),
+      category: section,
+    });
+
+    if (error) {
+      setMessage("هەڵە لە زیادکردن: " + error.message);
+    } else {
+      setNewProduct("");
+      await loadProducts(section);
+    }
+
+    setLoading(false);
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm("دڵنیایت لە سڕینەوەی ئەم کاڵایە؟")) return;
+
+    const { error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", id)
+      .eq("store_id", STORE_ID);
+
+    if (error) {
+      setMessage("هەڵە لە سڕینەوە: " + error.message);
+    } else {
+      await loadProducts(section);
+    }
+  }
+
+  async function editProduct(item) {
+    const name = prompt("ناوی نوێی کاڵا:", item.name);
+    if (!name || !name.trim()) return;
+
+    const { error } = await supabase
+      .from("products")
+      .update({ name: name.trim() })
+      .eq("id", item.id)
+      .eq("store_id", STORE_ID);
+
+    if (error) {
+      setMessage("هەڵە لە دەستکاریکردن: " + error.message);
+    } else {
+      await loadProducts(section);
+    }
   }
 
   return (
@@ -93,7 +153,9 @@ export default function Products() {
           <button
             onClick={() => {
               setSection("");
+              setProducts([]);
               setSearch("");
+              setMessage("");
             }}
             style={{
               marginTop: "18px",
@@ -125,6 +187,7 @@ export default function Products() {
 
           <button
             onClick={addProduct}
+            disabled={loading}
             style={{
               width: "100%",
               marginTop: "10px",
@@ -154,7 +217,15 @@ export default function Products() {
             }}
           />
 
-          {(products[section] || [])
+          {message && (
+            <p style={{ color: "#dc2626", marginTop: "12px" }}>
+              {message}
+            </p>
+          )}
+
+          {loading && <p>تکایە چاوەڕێ بکە...</p>}
+
+          {products
             .filter((item) => item.name.includes(search))
             .map((item) => (
               <div
@@ -167,21 +238,36 @@ export default function Products() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  gap: "8px",
                 }}
               >
                 <span>{item.name}</span>
-                <button
-                  onClick={() => deleteProduct(item.id)}
-                  style={{
-                    background: "#dc2626",
-                    color: "white",
-                    border: "none",
-                    padding: "8px 12px",
-                    borderRadius: "7px",
-                  }}
-                >
-                  سڕینەوە
-                </button>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <button
+                    onClick={() => editProduct(item)}
+                    style={{
+                      background: "#2563eb",
+                      color: "white",
+                      border: "none",
+                      padding: "8px",
+                      borderRadius: "7px",
+                    }}
+                  >
+                    دەستکاری
+                  </button>
+                  <button
+                    onClick={() => deleteProduct(item.id)}
+                    style={{
+                      background: "#dc2626",
+                      color: "white",
+                      border: "none",
+                      padding: "8px",
+                      borderRadius: "7px",
+                    }}
+                  >
+                    سڕینەوە
+                  </button>
+                </div>
               </div>
             ))}
         </>
