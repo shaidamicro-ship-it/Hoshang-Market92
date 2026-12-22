@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -14,6 +12,7 @@ export default function NotesPage() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(Date.now());
 
   async function loadNotes() {
     const { data, error } = await supabase
@@ -32,6 +31,13 @@ export default function NotesPage() {
 
   useEffect(() => {
     loadNotes();
+
+    const refresh = setInterval(() => {
+      setNow(Date.now());
+      loadNotes();
+    }, 30000);
+
+    return () => clearInterval(refresh);
   }, []);
 
   function resetForm() {
@@ -46,7 +52,10 @@ export default function NotesPage() {
       return;
     }
 
-    setMessage("");
+    if (reminder && new Date(reminder).getTime() < Date.now()) {
+      setMessage("کاتی بیرخستنەوە نابێت لە ڕابردوودا بێت.");
+      return;
+    }
 
     const values = {
       content: content.trim(),
@@ -54,19 +63,15 @@ export default function NotesPage() {
       updated_at: new Date().toISOString(),
     };
 
-    let result;
-
-    if (editingId) {
-      result = await supabase
-        .from("notes")
-        .update(values)
-        .eq("id", editingId)
-        .eq("store_id", STORE_ID);
-    } else {
-      result = await supabase
-        .from("notes")
-        .insert([{ ...values, store_id: STORE_ID }]);
-    }
+    const result = editingId
+      ? await supabase
+          .from("notes")
+          .update(values)
+          .eq("id", editingId)
+          .eq("store_id", STORE_ID)
+      : await supabase
+          .from("notes")
+          .insert([{ ...values, store_id: STORE_ID }]);
 
     if (result.error) {
       setMessage("هەڵە: " + result.error.message);
@@ -75,7 +80,7 @@ export default function NotesPage() {
 
     resetForm();
     setMessage("تێبینییەکە پاشەکەوت کرا.");
-    loadNotes();
+    await loadNotes();
   }
 
   function editNote(note) {
@@ -83,7 +88,10 @@ export default function NotesPage() {
     setContent(note.content);
     setReminder(
       note.reminder_at
-        ? new Date(note.reminder_at).toISOString().slice(0, 16)
+        ? new Date(
+            new Date(note.reminder_at).getTime() -
+              new Date().getTimezoneOffset() * 60000
+          ).toISOString().slice(0, 16)
         : ""
     );
     setMessage("");
@@ -105,7 +113,7 @@ export default function NotesPage() {
 
     if (editingId === id) resetForm();
     setMessage("تێبینییەکە سڕایەوە.");
-    loadNotes();
+    await loadNotes();
   }
 
   async function toggleCompleted(note) {
@@ -123,8 +131,22 @@ export default function NotesPage() {
       return;
     }
 
-    loadNotes();
+    await loadNotes();
   }
+
+  const overdueNotes = notes.filter(
+    (note) =>
+      note.reminder_at &&
+      new Date(note.reminder_at).getTime() <= now &&
+      !note.is_completed
+  );
+
+  const upcomingNotes = notes.filter(
+    (note) =>
+      note.reminder_at &&
+      new Date(note.reminder_at).getTime() > now &&
+      !note.is_completed
+  );
 
   return (
     <main dir="rtl" style={{
@@ -138,11 +160,51 @@ export default function NotesPage() {
           color: "#166534",
           textDecoration: "none",
           fontWeight: "bold"
-        }}>← گەڕانەوە بۆ سەرەتا</a>
+        }}>
+          ← گەڕانەوە بۆ سەرەتا
+        </a>
 
         <h1 style={{ color: "#14532d", marginTop: "25px" }}>
-          📝 بەشی تێبینی
+          📝 بەشی تێبینی و بیرخستنەوە
         </h1>
+
+        {overdueNotes.length > 0 && (
+          <section style={{
+            background: "#fee2e2",
+            border: "1px solid #f87171",
+            padding: "15px",
+            borderRadius: "12px",
+            marginTop: "18px"
+          }}>
+            <h3 style={{ color: "#991b1b", marginTop: 0 }}>
+              ⚠️ بیرخستنەوەی دواخراو ({overdueNotes.length})
+            </h3>
+            {overdueNotes.map((note) => (
+              <p key={note.id} style={{ color: "#991b1b" }}>
+                • {note.content}
+              </p>
+            ))}
+          </section>
+        )}
+
+        {upcomingNotes.length > 0 && (
+          <section style={{
+            background: "#fef3c7",
+            border: "1px solid #fbbf24",
+            padding: "15px",
+            borderRadius: "12px",
+            marginTop: "12px"
+          }}>
+            <h3 style={{ color: "#92400e", marginTop: 0 }}>
+              🔔 بیرخستنەوەکانی داهاتوو ({upcomingNotes.length})
+            </h3>
+            {upcomingNotes.slice(0, 5).map((note) => (
+              <p key={note.id} style={{ color: "#92400e" }}>
+                • {note.content} — {new Date(note.reminder_at).toLocaleString("ku-IQ")}
+              </p>
+            ))}
+          </section>
+        )}
 
         <section style={{
           background: "white",
@@ -151,7 +213,9 @@ export default function NotesPage() {
           marginTop: "20px",
           boxShadow: "0 2px 8px #00000010"
         }}>
-          <h3>{editingId ? "دەستکاریکردنی تێبینی" : "زیادکردنی تێبینی نوێ"}</h3>
+          <h3>
+            {editingId ? "دەستکاریکردنی تێبینی" : "زیادکردنی تێبینی نوێ"}
+          </h3>
 
           <textarea
             value={content}
@@ -220,11 +284,13 @@ export default function NotesPage() {
             padding: "12px",
             borderRadius: "8px",
             color: "#166534"
-          }}>{message}</p>
+          }}>
+            {message}
+          </p>
         )}
 
         <h2 style={{ color: "#14532d", marginTop: "25px" }}>
-          تێبینییەکان
+          هەموو تێبینییەکان
         </h2>
 
         {loading ? (
@@ -232,54 +298,74 @@ export default function NotesPage() {
         ) : notes.length === 0 ? (
           <p>هێشتا هیچ تێبینییەک نییە.</p>
         ) : (
-          notes.map((note) => (
-            <article key={note.id} style={{
-              background: "white",
-              padding: "16px",
-              borderRadius: "12px",
-              marginBottom: "12px",
-              borderRight: note.is_completed
-                ? "5px solid #94a3b8"
-                : "5px solid #16a34a"
-            }}>
-              <p style={{
-                whiteSpace: "pre-wrap",
-                textDecoration: note.is_completed ? "line-through" : "none",
-                color: note.is_completed ? "#94a3b8" : "#1e293b"
-              }}>{note.content}</p>
+          notes.map((note) => {
+            const overdue =
+              note.reminder_at &&
+              new Date(note.reminder_at).getTime() <= now &&
+              !note.is_completed;
 
-              {note.reminder_at && (
-                <p style={{ color: "#64748b", fontSize: "13px" }}>
-                  🔔 بیرخستنەوە: {new Date(note.reminder_at).toLocaleString("ku-IQ")}
-                </p>
-              )}
-
-              <button onClick={() => toggleCompleted(note)} style={{
-                padding: "8px 12px",
-                border: "none",
-                borderRadius: "7px",
-                background: "#dcfce7",
-                marginLeft: "7px"
+            return (
+              <article key={note.id} style={{
+                background: "white",
+                padding: "16px",
+                borderRadius: "12px",
+                marginBottom: "12px",
+                borderRight: note.is_completed
+                  ? "5px solid #94a3b8"
+                  : overdue
+                  ? "5px solid #dc2626"
+                  : "5px solid #16a34a"
               }}>
-                {note.is_completed ? "نەکراوە" : "تەواو بوو"}
-              </button>
+                <p style={{
+                  whiteSpace: "pre-wrap",
+                  textDecoration: note.is_completed ? "line-through" : "none",
+                  color: note.is_completed ? "#94a3b8" : "#1e293b"
+                }}>
+                  {note.content}
+                </p>
 
-              <button onClick={() => editNote(note)} style={{
-                padding: "8px 12px",
-                border: "none",
-                borderRadius: "7px",
-                background: "#dbeafe",
-                marginLeft: "7px"
-              }}>دەستکاری</button>
+                {note.reminder_at && (
+                  <p style={{
+                    color: overdue ? "#dc2626" : "#64748b",
+                    fontSize: "13px",
+                    fontWeight: overdue ? "bold" : "normal"
+                  }}>
+                    {overdue ? "⚠️ بیرخستنەوە دواخراوە: " : "🔔 بیرخستنەوە: "}
+                    {new Date(note.reminder_at).toLocaleString("ku-IQ")}
+                  </p>
+                )}
 
-              <button onClick={() => deleteNote(note.id)} style={{
-                padding: "8px 12px",
-                border: "none",
-                borderRadius: "7px",
-                background: "#fee2e2"
-              }}>سڕینەوە</button>
-            </article>
-          ))
+                <button onClick={() => toggleCompleted(note)} style={{
+                  padding: "8px 12px",
+                  border: "none",
+                  borderRadius: "7px",
+                  background: "#dcfce7",
+                  marginLeft: "7px"
+                }}>
+                  {note.is_completed ? "نەکراوە" : "تەواو بوو"}
+                </button>
+
+                <button onClick={() => editNote(note)} style={{
+                  padding: "8px 12px",
+                  border: "none",
+                  borderRadius: "7px",
+                  background: "#dbeafe",
+                  marginLeft: "7px"
+                }}>
+                  دەستکاری
+                </button>
+
+                <button onClick={() => deleteNote(note.id)} style={{
+                  padding: "8px 12px",
+                  border: "none",
+                  borderRadius: "7px",
+                  background: "#fee2e2"
+                }}>
+                  سڕینەوە
+                </button>
+              </article>
+            );
+          })
         )}
       </div>
     </main>
