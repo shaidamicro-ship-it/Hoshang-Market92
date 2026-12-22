@@ -14,6 +14,8 @@ const categories = [
   "چپس",
   "پاککەرەوە",
   "بنەسڵاوە",
+  "موحسین لەعابە",
+  "موستەفا کێک",
 ];
 
 export default function Products() {
@@ -113,7 +115,6 @@ export default function Products() {
       fontFamily: "Arial, sans-serif",
       color: "#173b2b",
     }}>
-
       <header style={{
         background: "#145a3a",
         color: "white",
@@ -128,7 +129,6 @@ export default function Products() {
       {!section ? (
         <>
           <h2>جۆری کاڵاکان هەڵبژێرە</h2>
-
           <div style={{
             display: "grid",
             gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
