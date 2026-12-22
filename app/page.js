@@ -15,27 +15,38 @@ export default function Home() {
     <main style={{
       minHeight: "100vh",
       background: "#f3f7f4",
-      padding: "22px",
+      padding: "18px",
       direction: "rtl",
       fontFamily: "Arial, sans-serif",
       color: "#173b2b"
     }}>
       <header style={{
-        background: "#145a3a",
+        minHeight: "260px",
+        backgroundImage: "linear-gradient(rgba(0,35,20,.35), rgba(0,35,20,.55)), url('/images.jpeg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        borderRadius: "22px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        textAlign: "center",
         color: "white",
-        padding: "28px 20px",
-        borderRadius: "20px",
-        textAlign: "center"
+        padding: "25px 15px"
       }}>
-        <h1 style={{ margin: 0, fontSize: "28px" }}>
+        <h1 style={{
+          fontSize: "34px",
+          margin: "0 0 12px",
+          textShadow: "0 2px 8px #000"
+        }}>
           هۆشەنگ مارکێت
         </h1>
-        <p style={{ marginBottom: 0, color: "#d7eadf" }}>
+        <p style={{ fontSize: "17px", textShadow: "0 2px 6px #000" }}>
           سیستەمی بەڕێوەبردنی مارکێت
         </p>
       </header>
 
-      <h2 style={{ marginTop: "30px" }}>بەخێربێیت 🌿</h2>
+      <h2 style={{ marginTop: "28px" }}>بەخێربێیت 🌿</h2>
       <p style={{ color: "#64776b" }}>بەشی دڵخوازت هەڵبژێرە</p>
 
       <section style={{
