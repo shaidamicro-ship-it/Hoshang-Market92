@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -22,7 +21,6 @@ export default function AccountingPage() {
 
   const [section, setSection] = useState("menu");
 
-  // بەڕێوەبردنی فرۆش و خەرجی
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -36,7 +34,6 @@ export default function AccountingPage() {
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
 
-  // تۆماری قەرزی دابینکەرەکان
   const [suppliers, setSuppliers] = useState([]);
   const [debts, setDebts] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -92,10 +89,6 @@ export default function AccountingPage() {
     background: "#166534",
     color: "white",
   };
-
-  // =========================
-  // فرۆش و خەرجی
-  // =========================
 
   async function loadEntries() {
     setLoading(true);
@@ -256,10 +249,6 @@ export default function AccountingPage() {
     }, {})
   ).sort((a, b) => b.date.localeCompare(a.date));
 
-  // =========================
-  // قەرزی دابینکەرەکان
-  // =========================
-
   async function loadDebts() {
     setDebtLoading(true);
     setDebtError("");
@@ -322,10 +311,7 @@ export default function AccountingPage() {
   }
 
   function getRemaining(debt) {
-    return Math.max(
-      0,
-      Number(debt.amount) - getPaidAmount(debt.id)
-    );
+    return Math.max(0, Number(debt.amount) - getPaidAmount(debt.id));
   }
 
   function resetDebtForm() {
@@ -349,10 +335,7 @@ export default function AccountingPage() {
       return;
     }
 
-    if (
-      receipt &&
-      !receipt.type.startsWith("image/")
-    ) {
+    if (receipt && !receipt.type.startsWith("image/")) {
       alert("تکایە تەنها وێنە هەڵبژێرە.");
       return;
     }
@@ -480,10 +463,6 @@ export default function AccountingPage() {
     setReceiptLoading(false);
   }
 
-  // =========================
-  // دیزاینی سەرەکی
-  // =========================
-
   return (
     <main style={{
       minHeight: "100vh",
@@ -494,15 +473,19 @@ export default function AccountingPage() {
       color: "#1f2937",
     }}>
 
+      {/* تەنها یەک سەردێڕی سەرەکی */}
       <header style={{
         background: "#14532d",
         color: "white",
         padding: 20,
         borderRadius: 14,
         marginBottom: 18,
+        boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
       }}>
-        <h2 style={{ margin: 0 }}>ژمێریاری هۆشەنگ مارکێت</h2>
-        <p style={{ marginBottom: 0, opacity: 0.9 }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 21 }}>
+          ژمێریاری هۆشەنگ مارکێت
+        </h2>
+        <p style={{ margin: 0, fontSize: 14, color: "#DCFCE7" }}>
           بەڕێوەبردنی ژمێریاری و قەرزەکان
         </p>
       </header>
@@ -548,26 +531,8 @@ export default function AccountingPage() {
       )}
 
       {/* پەڕەی سەرەکی ژمێریاری */}
-
       {section === "menu" && (
-        <><div
-  style={{
-    background: "#14532D",
-    color: "white",
-    padding: "20px 16px",
-    borderRadius: 14,
-    marginBottom: 18,
-    textAlign: "right",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
-  }}
->
-  <h2 style={{ margin: "0 0 8px", fontSize: 21 }}>
-    ژمێریاری هۆشەنگ مارکێت
-  </h2>
-  <p style={{ margin: 0, fontSize: 14, color: "#DCFCE7" }}>
-    بەڕێوەبردنی ژمێریاری و قەرزەکان
-  </p>
-</div>
+        <>
           <button
             type="button"
             onClick={() => setSection("finance")}
@@ -576,7 +541,7 @@ export default function AccountingPage() {
               width: "100%",
               padding: 20,
               marginBottom: 13,
-              background: "#166534",
+              background: "#1e40af",
               color: "white",
               fontSize: 17,
               textAlign: "right",
@@ -596,7 +561,7 @@ export default function AccountingPage() {
               width: "100%",
               padding: 20,
               marginBottom: 13,
-              background: "#1e40af",
+              background: "#be185d",
               color: "white",
               fontSize: 17,
               textAlign: "right",
@@ -611,7 +576,6 @@ export default function AccountingPage() {
       )}
 
       {/* بەشی فرۆش و خەرجی */}
-
       {section === "finance" && (
         <>
           <section style={cardStyle}>
@@ -906,7 +870,6 @@ export default function AccountingPage() {
       )}
 
       {/* بەشی تۆماری قەرز */}
-
       {section === "debts" && (
         <>
           <section style={cardStyle}>
@@ -1186,7 +1149,6 @@ export default function AccountingPage() {
       )}
 
       {/* فۆڕمی پارەدان */}
-
       {selectedDebt && (
         <div style={{
           position: "fixed",
@@ -1282,7 +1244,6 @@ export default function AccountingPage() {
       )}
 
       {/* پیشاندانی وێنەی بەڵگە */}
-
       {receiptUrl && (
         <div
           onClick={() => setReceiptUrl("")}
@@ -1297,7 +1258,10 @@ export default function AccountingPage() {
             padding: 15,
           }}
         >
-          <div style={{ width: "100%", maxWidth: 600 }}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "100%", maxWidth: 600 }}
+          >
             <button
               type="button"
               onClick={() => setReceiptUrl("")}
