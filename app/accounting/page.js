@@ -550,7 +550,24 @@ export default function AccountingPage() {
       {/* پەڕەی سەرەکی ژمێریاری */}
 
       {section === "menu" && (
-        <>
+        <><div
+  style={{
+    background: "#14532D",
+    color: "white",
+    padding: "20px 16px",
+    borderRadius: 14,
+    marginBottom: 18,
+    textAlign: "right",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
+  }}
+>
+  <h2 style={{ margin: "0 0 8px", fontSize: 21 }}>
+    ژمێریاری هۆشەنگ مارکێت
+  </h2>
+  <p style={{ margin: 0, fontSize: 14, color: "#DCFCE7" }}>
+    بەڕێوەبردنی ژمێریاری و قەرزەکان
+  </p>
+</div>
           <button
             type="button"
             onClick={() => setSection("finance")}
