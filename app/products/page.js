@@ -1,4 +1,4 @@
-const categories = [
+const category = [
   "بازاڕ",
   "مامۆستا یاسین",
   "ڕەفیق",
