@@ -22,28 +22,25 @@ export default function Home() {
     }}>
       <header style={{
         minHeight: "260px",
-        backgroundImage: "linear-gradient(rgba(0,35,20,.35), rgba(0,35,20,.55)), url('/images.jpeg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
+        background: "#080808",
+        border: "2px solid #d4a72c",
         borderRadius: "22px",
         display: "flex",
-        flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
-        textAlign: "center",
-        color: "white",
-        padding: "25px 15px"
+        padding: "10px",
+        overflow: "hidden"
       }}>
-        <h1 style={{
-          fontSize: "34px",
-          margin: "0 0 12px",
-          textShadow: "0 2px 8px #000"
-        }}>
-          هۆشەنگ مارکێت
-        </h1>
-        <p style={{ fontSize: "17px", textShadow: "0 2px 6px #000" }}>
-          سیستەمی بەڕێوەبردنی مارکێت
-        </p>
+        <img
+          src="/file_0000000009ac8210a6fc0b4a17b9c583.png"
+          alt="هۆشەنگ مارکێت"
+          style={{
+            width: "100%",
+            height: "auto",
+            objectFit: "contain",
+            borderRadius: "16px"
+          }}
+        />
       </header>
 
       <h2 style={{ marginTop: "28px" }}>بەخێربێیت 🌿</h2>
