@@ -7,10 +7,25 @@ const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 
 export default function Suppliers() {
   const [items, setItems] = useState([]);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [notes, setNotes] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    sales_rep_name: "",
+    driver_name: "",
+    driver_phone: "",
+    notes: "",
+  });
   const [message, setMessage] = useState("");
+
+  const field = {
+    width: "100%",
+    padding: "13px",
+    marginTop: "10px",
+    borderRadius: "9px",
+    border: "1px solid #ccd8ce",
+    boxSizing: "border-box",
+    fontSize: "16px",
+  };
 
   async function load() {
     const { data, error } = await supabase
@@ -27,37 +42,46 @@ export default function Suppliers() {
     load();
   }, []);
 
+  function change(key, value) {
+    setForm((old) => ({ ...old, [key]: value }));
+  }
+
   async function add() {
-    if (!name.trim()) {
-      setMessage("ناوی دابینکەر بنووسە");
+    if (!form.name.trim()) {
+      setMessage("ناوی کۆمپانیا بنووسە");
       return;
     }
 
     const { error } = await supabase.from("suppliers").insert({
       store_id: STORE_ID,
-      name,
-      phone,
-      notes,
+      ...form,
     });
 
-    if (error) setMessage(error.message);
-    else {
-      setName("");
-      setPhone("");
-      setNotes("");
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setForm({
+        name: "",
+        phone: "",
+        sales_rep_name: "",
+        driver_name: "",
+        driver_phone: "",
+        notes: "",
+      });
       setMessage("دابینکەر زیادکرا");
       load();
     }
   }
 
   async function edit(item) {
-    const newName = prompt("ناوی دابینکەر:", item.name);
-    if (!newName) return;
+    const name = prompt("ناوی کۆمپانیا:", item.name);
+    if (!name) return;
 
     const { error } = await supabase
       .from("suppliers")
-      .update({ name: newName })
-      .eq("id", item.id);
+      .update({ name })
+      .eq("id", item.id)
+      .eq("store_id", STORE_ID);
 
     if (error) setMessage(error.message);
     else load();
@@ -69,21 +93,12 @@ export default function Suppliers() {
     const { error } = await supabase
       .from("suppliers")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("store_id", STORE_ID);
 
     if (error) setMessage(error.message);
     else load();
   }
-
-  const field = {
-    width: "100%",
-    padding: "13px",
-    marginTop: "10px",
-    borderRadius: "9px",
-    border: "1px solid #ccd8ce",
-    boxSizing: "border-box",
-    fontSize: "16px",
-  };
 
   return (
     <main style={{
@@ -107,14 +122,23 @@ export default function Suppliers() {
 
       <h3>زیادکردنی دابینکەر</h3>
 
-      <input style={field} placeholder="ناوی دابینکەر"
-        value={name} onChange={e => setName(e.target.value)} />
+      <input style={field} placeholder="ناوی کۆمپانیا"
+        value={form.name} onChange={e => change("name", e.target.value)} />
 
       <input style={field} placeholder="ژمارەی تەلەفۆن"
-        value={phone} onChange={e => setPhone(e.target.value)} />
+        value={form.phone} onChange={e => change("phone", e.target.value)} />
+
+      <input style={field} placeholder="ناوی نوێنەری فرۆشتن"
+        value={form.sales_rep_name} onChange={e => change("sales_rep_name", e.target.value)} />
+
+      <input style={field} placeholder="ناوی شۆفێر"
+        value={form.driver_name} onChange={e => change("driver_name", e.target.value)} />
+
+      <input style={field} placeholder="ژمارەی تەلەفۆنی شۆفێر"
+        value={form.driver_phone} onChange={e => change("driver_phone", e.target.value)} />
 
       <textarea style={field} placeholder="تێبینی"
-        value={notes} onChange={e => setNotes(e.target.value)} />
+        value={form.notes} onChange={e => change("notes", e.target.value)} />
 
       <button onClick={add} style={{
         width: "100%",
@@ -142,12 +166,13 @@ export default function Suppliers() {
         }}>
           <h3>{item.name}</h3>
           <p>تەلەفۆن: {item.phone}</p>
+          <p>نوێنەری فرۆشتن: {item.sales_rep_name}</p>
+          <p>شۆفێر: {item.driver_name}</p>
+          <p>تەلەفۆنی شۆفێر: {item.driver_phone}</p>
           <p>تێبینی: {item.notes}</p>
           <button onClick={() => edit(item)}>دەستکاری</button>
           <button onClick={() => remove(item.id)}
-            style={{ marginRight: "8px" }}>
-            سڕینەوە
-          </button>
+            style={{ marginRight: "8px" }}>سڕینەوە</button>
         </div>
       ))}
     </main>
