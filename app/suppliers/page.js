@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -5,17 +6,21 @@ import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 
+const emptyForm = {
+  name: "",
+  phone: "",
+  sales_rep_name: "",
+  driver_name: "",
+  driver_phone: "",
+  notes: "",
+};
+
 export default function Suppliers() {
   const [items, setItems] = useState([]);
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    sales_rep_name: "",
-    driver_name: "",
-    driver_phone: "",
-    notes: "",
-  });
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const field = {
     width: "100%",
@@ -46,49 +51,66 @@ export default function Suppliers() {
     setForm((old) => ({ ...old, [key]: value }));
   }
 
-  async function add() {
+  function startEdit(item) {
+    setEditingId(item.id);
+    setForm({
+      name: item.name || "",
+      phone: item.phone || "",
+      sales_rep_name: item.sales_rep_name || "",
+      driver_name: item.driver_name || "",
+      driver_phone: item.driver_phone || "",
+      notes: item.notes || "",
+    });
+    setMessage("ئێستا دەتوانیت هەموو زانیارییەکان دەستکاری بکەیت");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setMessage("");
+  }
+
+  async function save() {
     if (!form.name.trim()) {
       setMessage("ناوی کۆمپانیا بنووسە");
       return;
     }
 
-    const { error } = await supabase.from("suppliers").insert({
-      store_id: STORE_ID,
-      ...form,
-    });
+    setLoading(true);
+    setMessage("");
 
-    if (error) {
-      setMessage(error.message);
+    let result;
+
+    if (editingId) {
+      result = await supabase
+        .from("suppliers")
+        .update(form)
+        .eq("id", editingId)
+        .eq("store_id", STORE_ID);
     } else {
-      setForm({
-        name: "",
-        phone: "",
-        sales_rep_name: "",
-        driver_name: "",
-        driver_phone: "",
-        notes: "",
-      });
-      setMessage("دابینکەر زیادکرا");
-      load();
+      result = await supabase
+        .from("suppliers")
+        .insert({
+          store_id: STORE_ID,
+          ...form,
+        });
     }
-  }
 
-  async function edit(item) {
-    const name = prompt("ناوی کۆمپانیا:", item.name);
-    if (!name) return;
+    if (result.error) {
+      setMessage("هەڵە: " + result.error.message);
+    } else {
+      setMessage(editingId ? "گۆڕانکارییەکان پاشەکەوت کران" : "دابینکەر زیادکرا");
+      setEditingId(null);
+      setForm(emptyForm);
+      await load();
+    }
 
-    const { error } = await supabase
-      .from("suppliers")
-      .update({ name })
-      .eq("id", item.id)
-      .eq("store_id", STORE_ID);
-
-    if (error) setMessage(error.message);
-    else load();
+    setLoading(false);
   }
 
   async function remove(id) {
-    if (!confirm("دڵنیایت لە سڕینەوە؟")) return;
+    if (!confirm("دڵنیایت؟ هەموو زانیارییەکانی ئەم کۆمپانیایە دەسڕدرێنەوە.")) return;
 
     const { error } = await supabase
       .from("suppliers")
@@ -96,8 +118,12 @@ export default function Suppliers() {
       .eq("id", id)
       .eq("store_id", STORE_ID);
 
-    if (error) setMessage(error.message);
-    else load();
+    if (error) setMessage("هەڵە: " + error.message);
+    else {
+      setMessage("دابینکەر سڕایەوە");
+      if (editingId === id) cancelEdit();
+      await load();
+    }
   }
 
   return (
@@ -120,27 +146,33 @@ export default function Suppliers() {
         <p>بەشی دابینکەران</p>
       </header>
 
-      <h3>زیادکردنی دابینکەر</h3>
+      <h3>{editingId ? "دەستکاری زانیارییەکانی دابینکەر" : "زیادکردنی دابینکەر"}</h3>
 
       <input style={field} placeholder="ناوی کۆمپانیا"
-        value={form.name} onChange={e => change("name", e.target.value)} />
+        value={form.name}
+        onChange={e => change("name", e.target.value)} />
 
       <input style={field} placeholder="ژمارەی تەلەفۆن"
-        value={form.phone} onChange={e => change("phone", e.target.value)} />
+        value={form.phone}
+        onChange={e => change("phone", e.target.value)} />
 
       <input style={field} placeholder="ناوی نوێنەری فرۆشتن"
-        value={form.sales_rep_name} onChange={e => change("sales_rep_name", e.target.value)} />
+        value={form.sales_rep_name}
+        onChange={e => change("sales_rep_name", e.target.value)} />
 
       <input style={field} placeholder="ناوی شۆفێر"
-        value={form.driver_name} onChange={e => change("driver_name", e.target.value)} />
+        value={form.driver_name}
+        onChange={e => change("driver_name", e.target.value)} />
 
       <input style={field} placeholder="ژمارەی تەلەفۆنی شۆفێر"
-        value={form.driver_phone} onChange={e => change("driver_phone", e.target.value)} />
+        value={form.driver_phone}
+        onChange={e => change("driver_phone", e.target.value)} />
 
       <textarea style={field} placeholder="تێبینی"
-        value={form.notes} onChange={e => change("notes", e.target.value)} />
+        value={form.notes}
+        onChange={e => change("notes", e.target.value)} />
 
-      <button onClick={add} style={{
+      <button onClick={save} disabled={loading} style={{
         width: "100%",
         padding: "14px",
         marginTop: "12px",
@@ -150,8 +182,23 @@ export default function Suppliers() {
         borderRadius: "9px",
         fontSize: "17px"
       }}>
-        + زیادکردنی دابینکەر
+        {loading ? "تکایە چاوەڕێ بکە..." : editingId ? "پاشەکەوتکردنی گۆڕانکارییەکان" : "+ زیادکردنی دابینکەر"}
       </button>
+
+      {editingId && (
+        <button onClick={cancelEdit} style={{
+          width: "100%",
+          padding: "12px",
+          marginTop: "8px",
+          background: "#64748b",
+          color: "white",
+          border: "none",
+          borderRadius: "9px",
+          fontSize: "16px"
+        }}>
+          هەڵوەشاندنەوە
+        </button>
+      )}
 
       {message && <p>{message}</p>}
 
@@ -170,9 +217,27 @@ export default function Suppliers() {
           <p>شۆفێر: {item.driver_name}</p>
           <p>تەلەفۆنی شۆفێر: {item.driver_phone}</p>
           <p>تێبینی: {item.notes}</p>
-          <button onClick={() => edit(item)}>دەستکاری</button>
-          <button onClick={() => remove(item.id)}
-            style={{ marginRight: "8px" }}>سڕینەوە</button>
+
+          <button onClick={() => startEdit(item)} style={{
+            background: "#2563eb",
+            color: "white",
+            border: "none",
+            padding: "9px 14px",
+            borderRadius: "7px"
+          }}>
+            دەستکاری
+          </button>
+
+          <button onClick={() => remove(item.id)} style={{
+            background: "#dc2626",
+            color: "white",
+            border: "none",
+            padding: "9px 14px",
+            borderRadius: "7px",
+            marginRight: "8px"
+          }}>
+            سڕینەوە
+          </button>
         </div>
       ))}
     </main>
