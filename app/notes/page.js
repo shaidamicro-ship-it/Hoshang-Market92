@@ -5,6 +5,18 @@ import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+  return Uint8Array.from(
+    [...rawData].map((char) => char.charCodeAt(0))
+  );
+}
+
 export default function NotesPage() {
   const [notes, setNotes] = useState([]);
   const [content, setContent] = useState("");
@@ -13,6 +25,7 @@ export default function NotesPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [pushLoading, setPushLoading] = useState(false);
 
   async function loadNotes() {
     const { data, error } = await supabase
@@ -46,6 +59,59 @@ export default function NotesPage() {
     setEditingId(null);
   }
 
+  async function enableNotifications() {
+    try {
+      setPushLoading(true);
+      setMessage("");
+
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        throw new Error("ئەم وێبگەڕە پشتگیری ئاگادارکردنەوەی Push ناکات.");
+      }
+
+      const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+      if (!publicKey) {
+        throw new Error("VAPID Public Key نەدۆزرایەوە.");
+      }
+
+      const permission = await Notification.requestPermission();
+
+      if (permission !== "granted") {
+        throw new Error("ڕێگەپێدانی ئاگادارکردنەوە نەدرا.");
+      }
+
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      await registration.ready;
+
+      let subscription =
+        await registration.pushManager.getSubscription();
+
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+
+      const { error } = await supabase
+        .from("push_subscriptions")
+        .insert([{
+          store_id: STORE_ID,
+          subscription: subscription.toJSON(),
+        }]);
+
+      if (error && !error.message.toLowerCase().includes("duplicate")) {
+        throw error;
+      }
+
+      setMessage("ئاگادارکردنەوەی مۆبایل چالاک کرا. 🔔");
+    } catch (error) {
+      setMessage("هەڵە لە چالاککردنی ئاگادارکردنەوە: " + error.message);
+    } finally {
+      setPushLoading(false);
+    }
+  }
+
   async function saveNote() {
     if (!content.trim()) {
       setMessage("تکایە تێبینییەک بنووسە.");
@@ -60,6 +126,7 @@ export default function NotesPage() {
     const values = {
       content: content.trim(),
       reminder_at: reminder ? new Date(reminder).toISOString() : null,
+      reminder_sent_at: null,
       updated_at: new Date().toISOString(),
     };
 
@@ -95,9 +162,7 @@ export default function NotesPage() {
         : ""
     );
     setMessage("");
-  }
-
-  async function deleteNote(id) {
+  }  async function deleteNote(id) {
     if (!confirm("دڵنیایت لە سڕینەوەی ئەم تێبینییە؟")) return;
 
     const { error } = await supabase
@@ -121,6 +186,9 @@ export default function NotesPage() {
       .from("notes")
       .update({
         is_completed: !note.is_completed,
+        reminder_sent_at: !note.is_completed
+          ? note.reminder_sent_at
+          : null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", note.id)
@@ -167,6 +235,26 @@ export default function NotesPage() {
         <h1 style={{ color: "#14532d", marginTop: "25px" }}>
           📝 بەشی تێبینی و بیرخستنەوە
         </h1>
+
+        <button
+          onClick={enableNotifications}
+          disabled={pushLoading}
+          style={{
+            width: "100%",
+            padding: "13px",
+            marginTop: "15px",
+            background: "#1d4ed8",
+            color: "white",
+            border: "none",
+            borderRadius: "9px",
+            fontSize: "16px",
+            fontWeight: "bold"
+          }}
+        >
+          {pushLoading
+            ? "چاوەڕێ بکە..."
+            : "🔔 چالاککردنی ئاگادارکردنەوەی مۆبایل"}
+        </button>
 
         {overdueNotes.length > 0 && (
           <section style={{
@@ -283,7 +371,8 @@ export default function NotesPage() {
             background: "white",
             padding: "12px",
             borderRadius: "8px",
-            color: "#166534"
+            color: "#166534",
+            overflowWrap: "anywhere"
           }}>
             {message}
           </p>
