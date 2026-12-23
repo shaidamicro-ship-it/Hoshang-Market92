@@ -159,10 +159,7 @@ export default function NotesPage() {
             new Date(note.reminder_at).getTime() -
               new Date().getTimezoneOffset() * 60000
           ).toISOString().slice(0, 16)
-        : ""
-    );
-    setMessage("");
-  }  async function deleteNote(id) {
+        : ""  async function deleteNote(id) {
     if (!confirm("دڵنیایت لە سڕینەوەی ئەم تێبینییە؟")) return;
 
     const { error } = await supabase
@@ -460,3 +457,6 @@ export default function NotesPage() {
     </main>
   );
 }
+    );
+    setMessage("");
+  }
