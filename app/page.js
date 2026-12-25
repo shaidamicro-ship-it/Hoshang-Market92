@@ -16,6 +16,7 @@ const sections = [
 export default function Home() {
   const router = useRouter();
   const [checking, setChecking] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -47,6 +48,20 @@ export default function Home() {
       subscription.unsubscribe();
     };
   }, [router]);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      alert("چوونەدەرەوە سەرکەوتوو نەبوو. تکایە دووبارە هەوڵ بدەرەوە.");
+      setLoggingOut(false);
+      return;
+    }
+
+    router.replace("/login");
+  }
 
   if (checking) {
     return (
@@ -120,9 +135,29 @@ export default function Home() {
         ))}
       </section>
 
+      <button
+        onClick={handleLogout}
+        disabled={loggingOut}
+        style={{
+          width: "100%",
+          marginTop: "28px",
+          padding: "15px",
+          border: "none",
+          borderRadius: "14px",
+          background: "#a83232",
+          color: "white",
+          fontSize: "16px",
+          fontWeight: "bold",
+          cursor: loggingOut ? "wait" : "pointer",
+          opacity: loggingOut ? 0.7 : 1
+        }}
+      >
+        {loggingOut ? "چاوەڕێ بکە..." : "🚪 چوونەدەرەوە"}
+      </button>
+
       <footer style={{
         textAlign: "center",
-        marginTop: "45px",
+        marginTop: "35px",
         color: "#829187",
         fontSize: "13px"
       }}>
