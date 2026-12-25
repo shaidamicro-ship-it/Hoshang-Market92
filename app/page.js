@@ -2,6 +2,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "../lib/supabase";
 
 const sections = [
   { name: "کاڵاکان", icon: "🛒", desc: "بەڕێوەبردنی کاڵاکان", href: "/products" },
@@ -11,6 +14,54 @@ const sections = [
 ];
 
 export default function Home() {
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function checkLogin() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error || !data.session) {
+        router.replace("/login");
+      } else {
+        setChecking(false);
+      }
+    }
+
+    checkLogin();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        router.replace("/login");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
+
+  if (checking) {
+    return (
+      <main style={{
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        direction: "rtl"
+      }}>
+        تکایە چاوەڕێ بکە...
+      </main>
+    );
+  }
+
   return (
     <main style={{
       minHeight: "100vh",
