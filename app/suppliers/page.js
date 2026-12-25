@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
@@ -15,7 +16,6 @@ const emptyForm = {
   notes: "",
 };
 
-// گۆڕینی هەر جۆرە داتایەک بۆ دەقی پارێزراو
 function safeText(value) {
   if (value === null || value === undefined) return "";
 
@@ -35,6 +35,9 @@ function safeText(value) {
 }
 
 export default function Suppliers() {
+  const router = useRouter();
+
+  const [authChecking, setAuthChecking] = useState(true);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
@@ -51,6 +54,39 @@ export default function Suppliers() {
     fontSize: "16px",
     fontFamily: "Arial",
   };
+
+  // پشکنینی چوونەژوورەوە
+  useEffect(() => {
+    let active = true;
+
+    async function checkAuth() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (error || !data?.session) {
+        router.replace("/login");
+        return;
+      }
+
+      setAuthChecking(false);
+    }
+
+    checkAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        router.replace("/login");
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
 
   // بارکردنی دابینکەران
   async function load() {
@@ -73,10 +109,11 @@ export default function Suppliers() {
   }
 
   useEffect(() => {
-    load();
-  }, []);
+    if (!authChecking) {
+      load();
+    }
+  }, [authChecking]);
 
-  // گۆڕینی خانەکان
   function change(key, value) {
     setForm((old) => ({
       ...old,
@@ -84,7 +121,6 @@ export default function Suppliers() {
     }));
   }
 
-  // دەستکاریکردنی دابینکەر
   function startEdit(item) {
     setEditingId(item.id);
 
@@ -105,14 +141,12 @@ export default function Suppliers() {
     });
   }
 
-  // هەڵوەشاندنەوەی دەستکاری
   function cancelEdit() {
     setEditingId(null);
     setForm({ ...emptyForm });
     setMessage("");
   }
 
-  // پاشەکەوتکردن
   async function save() {
     if (!form.name.trim()) {
       setMessage("تکایە ناوی کۆمپانیا بنووسە");
@@ -171,7 +205,6 @@ export default function Suppliers() {
     }
   }
 
-  // سڕینەوەی دابینکەر
   async function remove(id) {
     const confirmed = window.confirm(
       "دڵنیایت؟ هەموو زانیارییەکانی ئەم دابینکەرە دەسڕدرێنەوە."
@@ -206,6 +239,25 @@ export default function Suppliers() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (authChecking) {
+    return (
+      <main
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          direction: "rtl",
+          fontFamily: "Arial",
+          background: "#f3f7f4",
+          color: "#173b2b",
+        }}
+      >
+        تکایە چاوەڕێ بکە...
+      </main>
+    );
   }
 
   return (
