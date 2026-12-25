@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
@@ -17,7 +19,10 @@ const money = (value) =>
   Number(value || 0).toLocaleString("en-US") + " د.ع";
 
 export default function AccountingPage() {
+  const router = useRouter();
   const today = localDate();
+
+  const [authChecking, setAuthChecking] = useState(true);
 
   const [section, setSection] = useState("menu");
 
@@ -55,6 +60,40 @@ export default function AccountingPage() {
 
   const [receiptUrl, setReceiptUrl] = useState("");
   const [receiptLoading, setReceiptLoading] = useState(false);
+
+  // پاراستنی پەڕە بە سیستەمی Login
+  useEffect(() => {
+    let mounted = true;
+
+    async function checkSession() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error || !data.session) {
+        router.replace("/login");
+      } else {
+        setAuthChecking(false);
+      }
+    }
+
+    checkSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+
+      if (event === "SIGNED_OUT" || !session) {
+        router.replace("/login");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
 
   const cardStyle = {
     background: "white",
@@ -111,8 +150,8 @@ export default function AccountingPage() {
   }
 
   useEffect(() => {
-    loadEntries();
-  }, []);
+    if (!authChecking) loadEntries();
+  }, [authChecking]);
 
   function resetForm() {
     setType("sale");
@@ -296,8 +335,8 @@ export default function AccountingPage() {
   }
 
   useEffect(() => {
-    loadDebts();
-  }, []);
+    if (!authChecking) loadDebts();
+  }, [authChecking]);
 
   function getSupplierName(id) {
     const supplier = suppliers.find((s) => s.id === id);
@@ -463,6 +502,23 @@ export default function AccountingPage() {
     setReceiptLoading(false);
   }
 
+  // تا دڵنیابوون لە Login هیچ داتایەک پیشان نادرێت
+  if (authChecking) {
+    return (
+      <main style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        direction: "rtl",
+        fontFamily: "Arial",
+        background: "#f1f5f9",
+      }}>
+        <h3>تکایە چاوەڕێ بکە...</h3>
+      </main>
+    );
+  }
+
   return (
     <main style={{
       minHeight: "100vh",
@@ -473,7 +529,6 @@ export default function AccountingPage() {
       color: "#1f2937",
     }}>
 
-      {/* تەنها یەک سەردێڕی سەرەکی */}
       <header style={{
         background: "#14532d",
         color: "white",
@@ -530,7 +585,6 @@ export default function AccountingPage() {
         </div>
       )}
 
-      {/* پەڕەی سەرەکی ژمێریاری */}
       {section === "menu" && (
         <>
           <button
@@ -575,7 +629,6 @@ export default function AccountingPage() {
         </>
       )}
 
-      {/* بەشی فرۆش و خەرجی */}
       {section === "finance" && (
         <>
           <section style={cardStyle}>
@@ -869,7 +922,6 @@ export default function AccountingPage() {
         </>
       )}
 
-      {/* بەشی تۆماری قەرز */}
       {section === "debts" && (
         <>
           <section style={cardStyle}>
@@ -1148,7 +1200,6 @@ export default function AccountingPage() {
         </>
       )}
 
-      {/* فۆڕمی پارەدان */}
       {selectedDebt && (
         <div style={{
           position: "fixed",
@@ -1243,7 +1294,6 @@ export default function AccountingPage() {
         </div>
       )}
 
-      {/* پیشاندانی وێنەی بەڵگە */}
       {receiptUrl && (
         <div
           onClick={() => setReceiptUrl("")}
