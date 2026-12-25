@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
@@ -19,6 +21,9 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 export default function NotesPage() {
+  const router = useRouter();
+
+  const [authChecking, setAuthChecking] = useState(true);
   const [notes, setNotes] = useState([]);
   const [content, setContent] = useState("");
   const [reminder, setReminder] = useState("");
@@ -27,6 +32,39 @@ export default function NotesPage() {
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
   const [pushLoading, setPushLoading] = useState(false);
+
+  // پشکنینی چوونەژوورەوە
+  useEffect(() => {
+    let active = true;
+
+    async function checkAuth() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (error || !data?.session) {
+        router.replace("/login");
+        return;
+      }
+
+      setAuthChecking(false);
+    }
+
+    checkAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        router.replace("/login");
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
 
   async function loadNotes() {
     const { data, error } = await supabase
@@ -45,6 +83,8 @@ export default function NotesPage() {
   }
 
   useEffect(() => {
+    if (authChecking) return;
+
     loadNotes();
 
     const refresh = setInterval(() => {
@@ -53,7 +93,7 @@ export default function NotesPage() {
     }, 30000);
 
     return () => clearInterval(refresh);
-  }, []);
+  }, [authChecking]);
 
   function resetForm() {
     setContent("");
@@ -263,6 +303,25 @@ export default function NotesPage() {
       new Date(note.reminder_at).getTime() > now &&
       !note.is_completed
   );
+
+  // تا پشکنینی هەژمار تەواو نەبێت، ناوەڕۆک پیشان نادرێت
+  if (authChecking) {
+    return (
+      <main
+        dir="rtl"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#f1f5f9",
+          fontFamily: "Arial",
+        }}
+      >
+        تکایە چاوەڕێ بکە...
+      </main>
+    );
+  }
 
   return (
     <main
