@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
@@ -19,12 +20,46 @@ const categories = [
 ];
 
 export default function Products() {
+  const router = useRouter();
+
+  const [authChecking, setAuthChecking] = useState(true);
   const [section, setSection] = useState("");
   const [products, setProducts] = useState([]);
   const [newProduct, setNewProduct] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function checkAuth() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error || !data.session) {
+        router.replace("/login");
+      } else {
+        setAuthChecking(false);
+      }
+    }
+
+    checkAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        router.replace("/login");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
 
   async function loadProducts(category) {
     setLoading(true);
@@ -47,11 +82,13 @@ export default function Products() {
   }
 
   useEffect(() => {
-    if (section) loadProducts(section);
-  }, [section]);
+    if (section && !authChecking) {
+      loadProducts(section);
+    }
+  }, [section, authChecking]);
 
   async function addProduct() {
-    if (!newProduct.trim() || !section) return;
+    if (!newProduct.trim() || !section || loading) return;
 
     setLoading(true);
     setMessage("");
@@ -64,12 +101,11 @@ export default function Products() {
 
     if (error) {
       setMessage("هەڵە لە زیادکردن: " + error.message);
+      setLoading(false);
     } else {
       setNewProduct("");
       await loadProducts(section);
     }
-
-    setLoading(false);
   }
 
   async function deleteProduct(id) {
@@ -106,6 +142,22 @@ export default function Products() {
     }
   }
 
+  if (authChecking) {
+    return (
+      <main style={{
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        direction: "rtl",
+        background: "#f3f7f4",
+        color: "#145a3a"
+      }}>
+        تکایە چاوەڕێ بکە...
+      </main>
+    );
+  }
+
   return (
     <main style={{
       minHeight: "100vh",
@@ -129,6 +181,7 @@ export default function Products() {
       {!section ? (
         <>
           <h2>جۆری کاڵاکان هەڵبژێرە</h2>
+
           <div style={{
             display: "grid",
             gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
