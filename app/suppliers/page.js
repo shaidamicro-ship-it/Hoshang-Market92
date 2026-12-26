@@ -339,8 +339,8 @@ export default function Suppliers() {
           <div style={s.formGrid}>
             {fields.map(field => (
               <label key={field.key} style={s.label}>
-                <span>
-                  {field.icon} {field.label}
+                <span style={s.formLabel}>
+                  {field.icon} {field.label} :
                   {field.required && (
                     <b style={{ color: "#e6c779" }}> *</b>
                   )}
@@ -362,7 +362,7 @@ export default function Suppliers() {
           </div>
 
           <label style={s.label}>
-            <span>📝 تێبینی</span>
+            <span style={s.formLabel}>📝 تێبینی :</span>
             <textarea
               dir="auto"
               lang="ckb"
@@ -467,8 +467,8 @@ export default function Suppliers() {
                     ["📱 تەلەفۆنی شۆفێر", item.driver_phone],
                   ].map(([label, value]) => (
                     <div key={label} style={s.detail}>
-                      <span>{label}</span>
-                      <strong dir="auto">
+                      <span style={s.detailLabel}>{label} :</span>
+                      <strong style={s.detailValue} dir="auto">
                         {safeText(value) || "تۆمار نەکراوە"}
                       </strong>
                     </div>
@@ -476,7 +476,7 @@ export default function Suppliers() {
                 </div>
 
                 <div style={s.notesBox}>
-                  <strong style={s.goldText}>📝 تێبینی</strong>
+                  <strong style={s.goldText}>📝 تێبینی :</strong>
                   <p style={s.notesText}>
                     {safeText(item.notes) || "هیچ تێبینییەک نییە"}
                   </p>
@@ -664,10 +664,16 @@ const s = {
     fontSize: 13,
     marginBottom: 13,
   },
+  formLabel: {
+    display: "block",
+    marginBottom: 8,
+    lineHeight: 1.8,
+    wordSpacing: 2,
+  },
   input: {
     width: "100%",
     padding: 13,
-    marginTop: 8,
+    marginTop: 4,
     background: "#0c0c0b",
     color: "#fff",
     border: "1px solid #51432d",
@@ -683,7 +689,7 @@ const s = {
     width: "100%",
     minHeight: 105,
     padding: 13,
-    marginTop: 8,
+    marginTop: 4,
     background: "#0c0c0b",
     color: "#fff",
     border: "1px solid #51432d",
@@ -836,10 +842,26 @@ const s = {
     gap: 12,
   },
   detail: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "7px",
     background: "#10100f",
     border: "1px solid #302a20",
     borderRadius: 10,
     padding: 12,
+    minWidth: 0,
+    lineHeight: 1.8,
+  },
+  detailLabel: {
+    color: "#c8b993",
+    fontSize: 13,
+    flexShrink: 0,
+  },
+  detailValue: {
+    color: "#f5f0e5",
+    fontSize: 13,
+    overflowWrap: "anywhere",
     minWidth: 0,
   },
   notesBox: {
@@ -848,6 +870,7 @@ const s = {
     borderRadius: 10,
     padding: 12,
     marginTop: 13,
+    lineHeight: 1.8,
   },
   notesText: {
     color: "#d1c5ac",
