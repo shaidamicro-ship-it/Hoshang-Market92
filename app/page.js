@@ -11,6 +11,7 @@ const sections = [
   { name: "دابینکەران", icon: "🏢", desc: "زانیاری کۆمپانیاکان", href: "/suppliers" },
   { name: "تێبینی", icon: "📝", desc: "تێبینی و بیرخستنەوەکان", href: "/notes" },
   { name: "ژمێریاری", icon: "🧮", desc: "پارە و حسابات", href: "/accounting" },
+  { name: "ڕێکخستنەکان", icon: "⚙️", desc: "ڕێکخستنی ئەپ و فرۆشگا", href: "/settings" },
 ];
 
 export default function Home() {
