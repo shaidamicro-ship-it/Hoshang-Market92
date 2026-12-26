@@ -43,19 +43,8 @@ export default function Suppliers() {
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
 
-  const field = {
-    width: "100%",
-    padding: "13px",
-    marginTop: "10px",
-    borderRadius: "9px",
-    border: "1px solid #ccd8ce",
-    boxSizing: "border-box",
-    fontSize: "16px",
-    fontFamily: "Arial",
-  };
-
-  // پشکنینی چوونەژوورەوە
   useEffect(() => {
     let active = true;
 
@@ -88,7 +77,6 @@ export default function Suppliers() {
     };
   }, [router]);
 
-  // بارکردنی دابینکەران
   async function load() {
     try {
       const { data, error } = await supabase
@@ -109,9 +97,7 @@ export default function Suppliers() {
   }
 
   useEffect(() => {
-    if (!authChecking) {
-      load();
-    }
+    if (!authChecking) load();
   }, [authChecking]);
 
   function change(key, value) {
@@ -135,10 +121,7 @@ export default function Suppliers() {
 
     setMessage("ئێستا دەتوانیت زانیارییەکان دەستکاری بکەیت");
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEdit() {
@@ -152,6 +135,8 @@ export default function Suppliers() {
       setMessage("تکایە ناوی کۆمپانیا بنووسە");
       return;
     }
+
+    if (loading) return;
 
     setLoading(true);
     setMessage("");
@@ -210,7 +195,7 @@ export default function Suppliers() {
       "دڵنیایت؟ هەموو زانیارییەکانی ئەم دابینکەرە دەسڕدرێنەوە."
     );
 
-    if (!confirmed) return;
+    if (!confirmed || loading) return;
 
     setLoading(true);
     setMessage("");
@@ -229,9 +214,7 @@ export default function Suppliers() {
 
       setMessage("دابینکەر سڕایەوە");
 
-      if (editingId === id) {
-        cancelEdit();
-      }
+      if (editingId === id) cancelEdit();
 
       await load();
     } catch (error) {
@@ -243,237 +226,582 @@ export default function Suppliers() {
 
   if (authChecking) {
     return (
-      <main
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          direction: "rtl",
-          fontFamily: "Arial",
-          background: "#f3f7f4",
-          color: "#173b2b",
-        }}
-      >
-        تکایە چاوەڕێ بکە...
+      <main style={styles.loading}>
+        <div style={styles.spinner}></div>
+        <p>تکایە چاوەڕێ بکە...</p>
       </main>
     );
   }
 
+  const filteredItems = items.filter((item) =>
+    safeText(item.name).toLowerCase().includes(search.toLowerCase())
+  );
+
+  const fields = [
+    { key: "name", label: "ناوی کۆمپانیا", icon: "🏢", required: true },
+    { key: "phone", label: "ژمارەی تەلەفۆن", icon: "📞" },
+    { key: "sales_rep_name", label: "ناوی نوێنەری فرۆشتن", icon: "👤" },
+    { key: "driver_name", label: "ناوی شۆفێر", icon: "🚚" },
+    { key: "driver_phone", label: "ژمارەی تەلەفۆنی شۆفێر", icon: "📱" },
+  ];
+
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#f3f7f4",
-        padding: "20px",
-        direction: "rtl",
-        fontFamily: "Arial",
-        color: "#173b2b",
-      }}
-    >
-      <header
-        style={{
-          background: "#145a3a",
-          color: "white",
-          padding: "20px",
-          borderRadius: "16px",
-          textAlign: "center",
-        }}
-      >
-        <h2>هۆشەنگ مارکێت</h2>
-        <p>بەشی دابینکەران</p>
-      </header>
+    <main style={styles.main}>
+      <style jsx global>{`
+        * {
+          box-sizing: border-box;
+        }
 
-      <h3>
-        {editingId
-          ? "دەستکاری زانیارییەکانی دابینکەر"
-          : "زیادکردنی دابینکەر"}
-      </h3>
+        body {
+          margin: 0;
+          background: #090909;
+          font-family: Arial, sans-serif;
+        }
 
-      <input
-        style={field}
-        placeholder="ناوی کۆمپانیا"
-        value={form.name}
-        onChange={(e) => change("name", e.target.value)}
-      />
+        button, input, textarea {
+          font-family: inherit;
+        }
 
-      <input
-        style={field}
-        placeholder="ژمارەی تەلەفۆن"
-        value={form.phone}
-        onChange={(e) => change("phone", e.target.value)}
-      />
+        button {
+          cursor: pointer;
+          transition: 0.2s;
+        }
 
-      <input
-        style={field}
-        placeholder="ناوی نوێنەری فرۆشتن"
-        value={form.sales_rep_name}
-        onChange={(e) => change("sales_rep_name", e.target.value)}
-      />
+        button:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
 
-      <input
-        style={field}
-        placeholder="ناوی شۆفێر"
-        value={form.driver_name}
-        onChange={(e) => change("driver_name", e.target.value)}
-      />
+        input:focus, textarea:focus {
+          outline: 1px solid #d6ad55;
+          border-color: #d6ad55 !important;
+        }
 
-      <input
-        style={field}
-        placeholder="ژمارەی تەلەفۆنی شۆفێر"
-        value={form.driver_phone}
-        onChange={(e) => change("driver_phone", e.target.value)}
-      />
+        .supplier-card {
+          transition: 0.2s;
+        }
 
-      <textarea
-        style={{
-          ...field,
-          minHeight: "110px",
-          resize: "vertical",
-          lineHeight: "1.8",
-        }}
-        placeholder="تێبینی"
-        value={form.notes}
-        onChange={(e) => change("notes", e.target.value)}
-      />
+        .supplier-card:hover {
+          border-color: #d6ad55 !important;
+          transform: translateY(-2px);
+        }
+      `}</style>
 
-      <button
-        onClick={save}
-        disabled={loading}
-        style={{
-          width: "100%",
-          padding: "14px",
-          marginTop: "12px",
-          background: loading ? "#94a3b8" : "#218653",
-          color: "white",
-          border: "none",
-          borderRadius: "9px",
-          fontSize: "17px",
-        }}
-      >
-        {loading
-          ? "تکایە چاوەڕێ بکە..."
-          : editingId
-          ? "پاشەکەوتکردنی گۆڕانکارییەکان"
-          : "+ زیادکردنی دابینکەر"}
-      </button>
-
-      {editingId && (
-        <button
-          onClick={cancelEdit}
-          disabled={loading}
-          style={{
-            width: "100%",
-            padding: "12px",
-            marginTop: "8px",
-            background: "#64748b",
-            color: "white",
-            border: "none",
-            borderRadius: "9px",
-            fontSize: "16px",
-          }}
-        >
-          هەڵوەشاندنەوە
-        </button>
-      )}
-
-      {message && (
-        <div
-          style={{
-            marginTop: "15px",
-            padding: "12px",
-            background: "#e5f3e9",
-            borderRadius: "9px",
-            overflowWrap: "anywhere",
-            lineHeight: "1.8",
-          }}
-        >
-          {message}
-        </div>
-      )}
-
-      <h3 style={{ marginTop: "25px" }}>
-        لیستی دابینکەران ({items.length})
-      </h3>
-
-      {items.length === 0 && (
-        <p style={{ textAlign: "center", color: "#64748b" }}>
-          هیچ دابینکەرێک نییە یان زانیارییەکان بار نەکراون.
-        </p>
-      )}
-
-      {items.map((item) => (
-        <div
-          key={item.id}
-          style={{
-            background: "white",
-            padding: "15px",
-            marginTop: "12px",
-            borderRadius: "12px",
-            overflowWrap: "anywhere",
-            lineHeight: "1.8",
-          }}
-        >
-          <h3>{safeText(item.name)}</h3>
-
-          <p>تەلەفۆن: {safeText(item.phone)}</p>
-
-          <p>
-            نوێنەری فرۆشتن: {safeText(item.sales_rep_name)}
-          </p>
-
-          <p>شۆفێر: {safeText(item.driver_name)}</p>
-
-          <p>
-            تەلەفۆنی شۆفێر: {safeText(item.driver_phone)}
-          </p>
-
-          <div
-            style={{
-              background: "#f3f7f4",
-              padding: "10px",
-              borderRadius: "8px",
-              whiteSpace: "pre-wrap",
-              overflowWrap: "anywhere",
-              marginBottom: "12px",
-            }}
-          >
-            <strong>تێبینی:</strong>
-            <p style={{ margin: "5px 0" }}>
-              {safeText(item.notes) || "هیچ تێبینییەک نییە"}
-            </p>
+      <div style={styles.container}>
+        <header style={styles.header}>
+          <div style={styles.headerTop}>
+            <div>
+              <div style={styles.brand}>HOSHANG MARKET</div>
+              <h1 style={styles.headerTitle}>بەڕێوەبردنی دابینکەران</h1>
+              <p style={styles.headerText}>
+                زانیاری کۆمپانیا و نوێنەرەکانت بەڕێوەببە
+              </p>
+            </div>
+            <div style={styles.logo}>🚚</div>
           </div>
 
-          <button
-            onClick={() => startEdit(item)}
-            disabled={loading}
-            style={{
-              background: "#2563eb",
-              color: "white",
-              border: "none",
-              padding: "10px 14px",
-              borderRadius: "7px",
-            }}
-          >
-            دەستکاری
-          </button>
+          <div style={styles.goldLine}></div>
+
+          <div style={styles.headerBottom}>
+            <span>🟡 هۆشەنگ مارکێت</span>
+            <span>سیستەمی دابینکەران</span>
+          </div>
+        </header>
+
+        <div style={styles.statsGrid}>
+          <div style={styles.statCard}>
+            <span style={styles.statIcon}>🏢</span>
+            <div>
+              <strong style={styles.statNumber}>{items.length}</strong>
+              <div style={styles.statLabel}>کۆی دابینکەران</div>
+            </div>
+          </div>
+
+          <div style={styles.statCard}>
+            <span style={styles.statIcon}>📋</span>
+            <div>
+              <strong style={styles.statNumber}>{filteredItems.length}</strong>
+              <div style={styles.statLabel}>ئەنجامی گەڕان</div>
+            </div>
+          </div>
+        </div>
+
+        <section style={styles.panel}>
+          <div style={styles.panelHeading}>
+            <div>
+              <p style={styles.smallGold}>
+                {editingId ? "دەستکاری" : "زیادکردن"}
+              </p>
+              <h2 style={styles.panelTitle}>
+                {editingId
+                  ? "دەستکاری زانیارییەکان"
+                  : "زیادکردنی دابینکەری نوێ"}
+              </h2>
+            </div>
+            <div style={styles.panelIcon}>
+              {editingId ? "✏️" : "➕"}
+            </div>
+          </div>
+
+          <div style={styles.formGrid}>
+            {fields.map((item) => (
+              <label key={item.key} style={styles.fieldLabel}>
+                <span>
+                  {item.icon} {item.label}
+                  {item.required && <span style={{ color: "#e7bd64" }}> *</span>}
+                </span>
+                <input
+                  style={styles.input}
+                  placeholder={item.label}
+                  value={form[item.key]}
+                  onChange={(e) => change(item.key, e.target.value)}
+                />
+              </label>
+            ))}
+          </div>
+
+          <label style={styles.fieldLabel}>
+            <span>📝 تێبینی</span>
+            <textarea
+              style={styles.textarea}
+              placeholder="تێبینییەکان لێرە بنووسە..."
+              value={form.notes}
+              onChange={(e) => change("notes", e.target.value)}
+            />
+          </label>
 
           <button
-            onClick={() => remove(item.id)}
+            onClick={save}
             disabled={loading}
-            style={{
-              background: "#dc2626",
-              color: "white",
-              border: "none",
-              padding: "10px 14px",
-              borderRadius: "7px",
-              marginRight: "8px",
-            }}
+            style={styles.saveButton}
           >
-            سڕینەوە
+            {loading
+              ? "تکایە چاوەڕێ بکە..."
+              : editingId
+              ? "✓ پاشەکەوتکردنی گۆڕانکارییەکان"
+              : "+ زیادکردنی دابینکەر"}
           </button>
+
+          {editingId && (
+            <button
+              onClick={cancelEdit}
+              disabled={loading}
+              style={styles.cancelButton}
+            >
+              هەڵوەشاندنەوە
+            </button>
+          )}
+        </section>
+
+        {message && (
+          <div style={styles.message}>
+            {message}
+          </div>
+        )}
+
+        <div style={styles.listHeading}>
+          <div>
+            <p style={styles.smallGold}>کۆمپانیاکان</p>
+            <h2 style={styles.listTitle}>لیستی دابینکەران</h2>
+          </div>
+          <span style={styles.countBadge}>{items.length} دابینکەر</span>
         </div>
-      ))}
+
+        <div style={styles.searchBox}>
+          <span style={{ fontSize: "20px" }}>🔎</span>
+          <input
+            style={styles.searchInput}
+            placeholder="گەڕان بە ناوی کۆمپانیا..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        {filteredItems.length === 0 ? (
+          <div style={styles.emptyBox}>
+            <div style={{ fontSize: "43px" }}>🏢</div>
+            <h3 style={{ color: "#d6ad55" }}>
+              هیچ دابینکەرێک نەدۆزرایەوە
+            </h3>
+            <p style={styles.headerText}>
+              دابینکەرێک زیاد بکە یان وشەیەکی تر بگەڕێ
+            </p>
+          </div>
+        ) : (
+          <div style={styles.list}>
+            {filteredItems.map((item, index) => (
+              <article key={item.id} className="supplier-card" style={styles.supplierCard}>
+                <div style={styles.cardTop}>
+                  <div style={styles.companyInfo}>
+                    <div style={styles.companyIcon}>🏢</div>
+                    <div style={{ minWidth: 0 }}>
+                      <h3 style={styles.companyName}>
+                        {safeText(item.name)}
+                      </h3>
+                      <span style={styles.companyNumber}>
+                        دابینکەری ژمارە {index + 1}
+                      </span>
+                    </div>
+                  </div>
+                  <span style={styles.activeLabel}>دابینکەر</span>
+                </div>
+
+                <div style={styles.goldLine}></div>
+
+                <div style={styles.detailsGrid}>
+                  <div style={styles.detail}>
+                    <span>📞 تەلەفۆن</span>
+                    <strong>{safeText(item.phone) || "تۆمار نەکراوە"}</strong>
+                  </div>
+                  <div style={styles.detail}>
+                    <span>👤 نوێنەری فرۆشتن</span>
+                    <strong>{safeText(item.sales_rep_name) || "تۆمار نەکراوە"}</strong>
+                  </div>
+                  <div style={styles.detail}>
+                    <span>🚚 شۆفێر</span>
+                    <strong>{safeText(item.driver_name) || "تۆمار نەکراوە"}</strong>
+                  </div>
+                  <div style={styles.detail}>
+                    <span>📱 تەلەفۆنی شۆفێر</span>
+                    <strong>{safeText(item.driver_phone) || "تۆمار نەکراوە"}</strong>
+                  </div>
+                </div>
+
+                <div style={styles.notesBox}>
+                  <strong style={{ color: "#d6ad55" }}>📝 تێبینی</strong>
+                  <p style={styles.notesText}>
+                    {safeText(item.notes) || "هیچ تێبینییەک نییە"}
+                  </p>
+                </div>
+
+                <div style={styles.actions}>
+                  <button
+                    onClick={() => startEdit(item)}
+                    disabled={loading}
+                    style={styles.editButton}
+                  >
+                    ✏️ دەستکاری
+                  </button>
+                  <button
+                    onClick={() => remove(item.id)}
+                    disabled={loading}
+                    style={styles.deleteButton}
+                  >
+                    🗑️ سڕینەوە
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        <footer style={styles.footer}>
+          <div style={styles.goldLine}></div>
+          <p>هۆشەنگ مارکێت © 2026</p>
+          <span>بەڕێوەبردنی ئاسان و خێرا</span>
+        </footer>
+      </div>
     </main>
   );
 }
+
+const styles = {
+  main: {
+    minHeight: "100vh",
+    background: "#090909",
+    color: "#f5f0e5",
+    direction: "rtl",
+    padding: "18px 14px 30px",
+  },
+  container: {
+    maxWidth: "950px",
+    margin: "0 auto",
+  },
+  loading: {
+    minHeight: "100vh",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    alignItems: "center",
+    background: "#090909",
+    color: "#d6ad55",
+    direction: "rtl",
+  },
+  spinner: {
+    width: "32px",
+    height: "32px",
+    border: "3px solid #383024",
+    borderTop: "3px solid #d6ad55",
+    borderRadius: "50%",
+  },
+  header: {
+    background: "linear-gradient(135deg, #211b11, #111111 65%)",
+    border: "1px solid #554326",
+    borderRadius: "22px",
+    padding: "25px 20px 16px",
+    marginBottom: "22px",
+    boxShadow: "0 12px 35px #00000070",
+  },
+  headerTop: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px",
+  },
+  brand: {
+    color: "#d6ad55",
+    fontSize: "12px",
+    letterSpacing: "3px",
+    fontWeight: "bold",
+    direction: "ltr",
+    textAlign: "right",
+  },
+  headerTitle: {
+    fontSize: "23px",
+    margin: "12px 0 5px",
+    color: "#f5e7c3",
+  },
+  headerText: {
+    color: "#b7aa91",
+    fontSize: "13px",
+    margin: "6px 0",
+  },
+  logo: {
+    width: "65px",
+    height: "65px",
+    borderRadius: "19px",
+    background: "#382d19",
+    border: "1px solid #8b6d35",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "32px",
+    flexShrink: 0,
+  },
+  goldLine: {
+    height: "1px",
+    background: "linear-gradient(90deg, transparent, #d6ad55, transparent)",
+    margin: "18px 0 12px",
+  },
+  headerBottom: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "8px",
+    color: "#c4b18a",
+    fontSize: "11px",
+    flexWrap: "wrap",
+  },
+  statsGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: "11px",
+    marginBottom: "20px",
+  },
+  statCard: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    background: "#171614",
+    border: "1px solid #393126",
+    borderRadius: "15px",
+    padding: "14px",
+  },
+  statIcon: {
+    fontSize: "27px",
+  },
+  statNumber: {
+    display: "block",
+    color: "#e6c779",
+    fontSize: "21px",
+  },
+  statLabel: {
+    color: "#a99e89",
+    fontSize: "11px",
+    marginTop: "4px",
+  },
+  panel: {
+    background: "#171614",
+    border: "1px solid #393126",
+    borderRadius: "18px",
+    padding: "18px",
+    marginBottom: "20px",
+  },
+  panelHeading: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "16px",
+  },
+  smallGold: {
+    color: "#d6ad55",
+    fontSize: "12px",
+    margin: "0 0 5px",
+  },
+  panelTitle: {
+    color: "#e8d5aa",
+    fontSize: "17px",
+    margin: 0,
+  },
+  panelIcon: {
+    width: "45px",
+    height: "45px",
+    borderRadius: "13px",
+    background: "#302719",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "23px",
+  },
+  formGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+    gap: "12px",
+  },
+  fieldLabel: {
+    display: "block",
+    color: "#c8b993",
+    fontSize: "13px",
+    marginBottom: "13px",
+  },
+  input: {
+    width: "100%",
+    padding: "13px",
+    marginTop: "8px",
+    background: "#0c0c0b",
+    color: "#fff",
+    border: "1px solid #51432d",
+    borderRadius: "10px",
+    fontSize: "14px",
+    textAlign: "right",
+  },
+  textarea: {
+    width: "100%",
+    minHeight: "105px",
+    padding: "13px",
+    marginTop: "8px",
+    background: "#0c0c0b",
+    color: "#fff",
+    border: "1px solid #51432d",
+    borderRadius: "10px",
+    fontSize: "14px",
+    lineHeight: "1.8",
+    resize: "vertical",
+    textAlign: "right",
+  },
+  saveButton: {
+    width: "100%",
+    padding: "15px",
+    marginTop: "5px",
+    background: "linear-gradient(135deg, #d9b45f, #a77b2d)",
+    color: "#17120a",
+    border: "none",
+    borderRadius: "10px",
+    fontSize: "15px",
+    fontWeight: "bold",
+  },
+  cancelButton: {
+    width: "100%",
+    padding: "12px",
+    marginTop: "9px",
+    background: "#292929",
+    color: "#ddd",
+    border: "1px solid #555",
+    borderRadius: "10px",
+    fontSize: "14px",
+  },
+  message: {
+    margin: "15px 0",
+    padding: "13px",
+    background: "#2b2417",
+    border: "1px solid #66502b",
+    color: "#e8d5aa",
+    borderRadius: "10px",
+    lineHeight: "1.8",
+    overflowWrap: "anywhere",
+    fontSize: "13px",
+  },
+  listHeading: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "10px",
+    margin: "28px 2px 15px",
+  },
+  listTitle: {
+    color: "#f2dfb3",
+    fontSize: "21px",
+    margin: 0,
+  },
+  countBadge: {
+    color: "#e4c77f",
+    background: "#2b2417",
+    border: "1px solid #66502b",
+    borderRadius: "20px",
+    padding: "8px 12px",
+    fontSize: "12px",
+    whiteSpace: "nowrap",
+  },
+  searchBox: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    background: "#171614",
+    border: "1px solid #393126",
+    borderRadius: "12px",
+    padding: "0 13px",
+    marginBottom: "18px",
+  },
+  searchInput: {
+    width: "100%",
+    padding: "14px 0",
+    background: "transparent",
+    color: "white",
+    border: "none",
+    fontSize: "14px",
+    textAlign: "right",
+    outline: "none",
+  },
+  emptyBox: {
+    background: "#171614",
+    border: "1px dashed #66502b",
+    borderRadius: "16px",
+    textAlign: "center",
+    padding: "30px 15px",
+  },
+  list: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "13px",
+  },
+  supplierCard: {
+    background: "#171614",
+    border: "1px solid #393126",
+    borderRadius: "16px",
+    padding: "16px",
+  },
+  cardTop: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "8px",
+  },
+  companyInfo: {
+    display: "flex",
+    alignItems: "center",
+    gap: "11px",
+    minWidth: 0,
+  },
+  companyIcon: {
+    width: "43px",
+    height: "43px",
+    borderRadius: "12px",
+    background: "#302719",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "22px",
+    flexShrink: 0,
+  },
+  companyName: {
+    color: "#f1e6cf",
+    fontSize: "1
