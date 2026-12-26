@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState } from "react";
@@ -14,9 +13,9 @@ const users = {
 
 export default function LoginPage() {
   const router = useRouter();
-
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -88,6 +87,7 @@ export default function LoginPage() {
         </p>
 
         <label>ناوی بەکارهێنەر</label>
+
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -98,15 +98,47 @@ export default function LoginPage() {
         />
 
         <label>وشەی نهێنی</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="وشەی نهێنی"
-          autoComplete="current-password"
-          required
-          style={inputStyle}
-        />
+
+        <div style={{
+          position: "relative",
+          width: "100%",
+          marginTop: 9,
+          marginBottom: 20
+        }}>
+          <input
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="وشەی نهێنی"
+            autoComplete="current-password"
+            required
+            style={{
+              ...inputStyle,
+              margin: 0,
+              paddingLeft: 55
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "شاردنەوەی پاسوۆرد" : "پیشاندانی پاسوۆرد"}
+            title={showPassword ? "شاردنەوە" : "پیشاندان"}
+            style={{
+              position: "absolute",
+              left: 10,
+              top: "50%",
+              transform: "translateY(-50%)",
+              border: "none",
+              background: "transparent",
+              fontSize: 23,
+              cursor: "pointer",
+              padding: 5
+            }}
+          >
+            {showPassword ? "🙈" : "👁️"}
+          </button>
+        </div>
 
         {error && (
           <p style={{
