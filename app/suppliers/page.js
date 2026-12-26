@@ -18,15 +18,7 @@ const emptyForm = {
 
 function safeText(value) {
   if (value === null || value === undefined) return "";
-
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
-    return String(value);
-  }
-
+  if (["string", "number", "boolean"].includes(typeof value)) return String(value);
   try {
     return JSON.stringify(value);
   } catch {
@@ -34,9 +26,16 @@ function safeText(value) {
   }
 }
 
+const fields = [
+  { key: "name", label: "ناوی کۆمپانیا", icon: "🏢", required: true },
+  { key: "phone", label: "ژمارەی تەلەفۆن", icon: "📞" },
+  { key: "sales_rep_name", label: "نوێنەری فرۆشتن", icon: "👤" },
+  { key: "driver_name", label: "ناوی شۆفێر", icon: "🚚" },
+  { key: "driver_phone", label: "تەلەفۆنی شۆفێر", icon: "📱" },
+];
+
 export default function Suppliers() {
   const router = useRouter();
-
   const [authChecking, setAuthChecking] = useState(true);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -50,26 +49,21 @@ export default function Suppliers() {
 
     async function checkAuth() {
       const { data, error } = await supabase.auth.getSession();
-
       if (!active) return;
 
       if (error || !data?.session) {
         router.replace("/login");
         return;
       }
-
       setAuthChecking(false);
     }
 
     checkAuth();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT" || !session) {
-        router.replace("/login");
-      }
-    });
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT" || !session) router.replace("/login");
+      });
 
     return () => {
       active = false;
@@ -78,22 +72,17 @@ export default function Suppliers() {
   }, [router]);
 
   async function load() {
-    try {
-      const { data, error } = await supabase
-        .from("suppliers")
-        .select("*")
-        .eq("store_id", STORE_ID)
-        .order("created_at", { ascending: false });
+    const { data, error } = await supabase
+      .from("suppliers")
+      .select("*")
+      .eq("store_id", STORE_ID)
+      .order("created_at", { ascending: false });
 
-      if (error) {
-        setMessage("هەڵە لە بارکردنی دابینکەران: " + error.message);
-        return;
-      }
-
-      setItems(Array.isArray(data) ? data : []);
-    } catch (error) {
-      setMessage("هەڵە: " + safeText(error?.message));
+    if (error) {
+      setMessage("هەڵە لە بارکردن: " + error.message);
+      return;
     }
+    setItems(Array.isArray(data) ? data : []);
   }
 
   useEffect(() => {
@@ -101,15 +90,11 @@ export default function Suppliers() {
   }, [authChecking]);
 
   function change(key, value) {
-    setForm((old) => ({
-      ...old,
-      [key]: value,
-    }));
+    setForm(old => ({ ...old, [key]: value }));
   }
 
   function startEdit(item) {
     setEditingId(item.id);
-
     setForm({
       name: safeText(item.name),
       phone: safeText(item.phone),
@@ -118,9 +103,7 @@ export default function Suppliers() {
       driver_phone: safeText(item.driver_phone),
       notes: safeText(item.notes),
     });
-
-    setMessage("ئێستا دەتوانیت زانیارییەکان دەستکاری بکەیت");
-
+    setMessage("زانیارییەکان بۆ دەستکاریکردن ئامادەن");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -135,7 +118,6 @@ export default function Suppliers() {
       setMessage("تکایە ناوی کۆمپانیا بنووسە");
       return;
     }
-
     if (loading) return;
 
     setLoading(true);
@@ -151,37 +133,22 @@ export default function Suppliers() {
         notes: safeText(form.notes),
       };
 
-      let result;
-
-      if (editingId) {
-        result = await supabase
-          .from("suppliers")
-          .update(safeForm)
-          .eq("id", editingId)
-          .eq("store_id", STORE_ID);
-      } else {
-        result = await supabase
-          .from("suppliers")
-          .insert({
+      const result = editingId
+        ? await supabase.from("suppliers").update(safeForm)
+            .eq("id", editingId).eq("store_id", STORE_ID)
+        : await supabase.from("suppliers").insert({
             store_id: STORE_ID,
             ...safeForm,
           });
-      }
 
       if (result.error) {
-        setMessage("هەڵە لە پاشەکەوتکردن: " + result.error.message);
+        setMessage("هەڵە: " + result.error.message);
         return;
       }
 
-      setMessage(
-        editingId
-          ? "گۆڕانکارییەکان پاشەکەوت کران"
-          : "دابینکەر بە سەرکەوتوویی زیادکرا"
-      );
-
+      setMessage(editingId ? "گۆڕانکارییەکان پاشەکەوت کران" : "دابینکەر زیادکرا");
       setEditingId(null);
       setForm({ ...emptyForm });
-
       await load();
     } catch (error) {
       setMessage("هەڵە: " + safeText(error?.message));
@@ -191,31 +158,23 @@ export default function Suppliers() {
   }
 
   async function remove(id) {
-    const confirmed = window.confirm(
-      "دڵنیایت؟ هەموو زانیارییەکانی ئەم دابینکەرە دەسڕدرێنەوە."
-    );
-
-    if (!confirmed || loading) return;
+    if (!window.confirm("دڵنیایت لە سڕینەوەی ئەم دابینکەرە؟")) return;
+    if (loading) return;
 
     setLoading(true);
     setMessage("");
 
     try {
-      const { error } = await supabase
-        .from("suppliers")
-        .delete()
-        .eq("id", id)
-        .eq("store_id", STORE_ID);
+      const { error } = await supabase.from("suppliers")
+        .delete().eq("id", id).eq("store_id", STORE_ID);
 
       if (error) {
         setMessage("هەڵە لە سڕینەوە: " + error.message);
         return;
       }
 
-      setMessage("دابینکەر سڕایەوە");
-
       if (editingId === id) cancelEdit();
-
+      setMessage("دابینکەر سڕایەوە");
       await load();
     } catch (error) {
       setMessage("هەڵە: " + safeText(error?.message));
@@ -226,267 +185,187 @@ export default function Suppliers() {
 
   if (authChecking) {
     return (
-      <main style={styles.loading}>
-        <div style={styles.spinner}></div>
+      <main style={s.loading}>
+        <div style={s.spinner} />
         <p>تکایە چاوەڕێ بکە...</p>
       </main>
     );
   }
 
-  const filteredItems = items.filter((item) =>
-    safeText(item.name).toLowerCase().includes(search.toLowerCase())
+  const filtered = items.filter(item =>
+    [
+      item.name, item.phone, item.sales_rep_name,
+      item.driver_name, item.driver_phone,
+    ].some(value =>
+      safeText(value).toLowerCase().includes(search.toLowerCase())
+    )
   );
 
-  const fields = [
-    { key: "name", label: "ناوی کۆمپانیا", icon: "🏢", required: true },
-    { key: "phone", label: "ژمارەی تەلەفۆن", icon: "📞" },
-    { key: "sales_rep_name", label: "ناوی نوێنەری فرۆشتن", icon: "👤" },
-    { key: "driver_name", label: "ناوی شۆفێر", icon: "🚚" },
-    { key: "driver_phone", label: "ژمارەی تەلەفۆنی شۆفێر", icon: "📱" },
-  ];
-
   return (
-    <main style={styles.main}>
+    <main style={s.main}>
       <style jsx global>{`
-        * {
-          box-sizing: border-box;
-        }
-
-        body {
-          margin: 0;
-          background: #090909;
-          font-family: Arial, sans-serif;
-        }
-
-        button, input, textarea {
-          font-family: inherit;
-        }
-
-        button {
-          cursor: pointer;
-          transition: 0.2s;
-        }
-
-        button:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #090909; font-family: Arial, sans-serif; }
+        button, input, textarea { font-family: inherit; }
+        button { cursor: pointer; transition: .2s; }
+        button:disabled { opacity: .55; cursor: not-allowed; }
         input:focus, textarea:focus {
           outline: 1px solid #d6ad55;
           border-color: #d6ad55 !important;
         }
-
-        .supplier-card {
-          transition: 0.2s;
-        }
-
+        .supplier-card { transition: .2s; }
         .supplier-card:hover {
           border-color: #d6ad55 !important;
           transform: translateY(-2px);
         }
       `}</style>
 
-      <div style={styles.container}>
-        <header style={styles.header}>
-          <div style={styles.headerTop}>
+      <div style={s.container}>
+        <header style={s.header}>
+          <div style={s.headerTop}>
             <div>
-              <div style={styles.brand}>HOSHANG MARKET</div>
-              <h1 style={styles.headerTitle}>بەڕێوەبردنی دابینکەران</h1>
-              <p style={styles.headerText}>
-                زانیاری کۆمپانیا و نوێنەرەکانت بەڕێوەببە
-              </p>
+              <div style={s.brand}>HOSHANG MARKET</div>
+              <h1 style={s.title}>بەڕێوەبردنی دابینکەران</h1>
+              <p style={s.sub}>هەموو زانیارییەکانی کۆمپانیاکانت لە یەک شوێن</p>
             </div>
-            <div style={styles.logo}>🚚</div>
+            <div style={s.logo}>🚚</div>
           </div>
-
-          <div style={styles.goldLine}></div>
-
-          <div style={styles.headerBottom}>
+          <div style={s.goldLine} />
+          <div style={s.headerBottom}>
             <span>🟡 هۆشەنگ مارکێت</span>
-            <span>سیستەمی دابینکەران</span>
+            <span>سیستەمی بەڕێوەبردنی دابینکەران</span>
           </div>
         </header>
 
-        <div style={styles.statsGrid}>
-          <div style={styles.statCard}>
-            <span style={styles.statIcon}>🏢</span>
-            <div>
-              <strong style={styles.statNumber}>{items.length}</strong>
-              <div style={styles.statLabel}>کۆی دابینکەران</div>
-            </div>
+        <div style={s.stats}>
+          <div style={s.stat}>
+            <span style={s.statIcon}>🏢</span>
+            <div><strong style={s.statNumber}>{items.length}</strong>
+              <small style={s.statLabel}>کۆی دابینکەران</small></div>
           </div>
-
-          <div style={styles.statCard}>
-            <span style={styles.statIcon}>📋</span>
-            <div>
-              <strong style={styles.statNumber}>{filteredItems.length}</strong>
-              <div style={styles.statLabel}>ئەنجامی گەڕان</div>
-            </div>
+          <div style={s.stat}>
+            <span style={s.statIcon}>🔎</span>
+            <div><strong style={s.statNumber}>{filtered.length}</strong>
+              <small style={s.statLabel}>ئەنجامی گەڕان</small></div>
           </div>
         </div>
 
-        <section style={styles.panel}>
-          <div style={styles.panelHeading}>
+        <section style={s.panel}>
+          <div style={s.panelHeading}>
             <div>
-              <p style={styles.smallGold}>
-                {editingId ? "دەستکاری" : "زیادکردن"}
-              </p>
-              <h2 style={styles.panelTitle}>
-                {editingId
-                  ? "دەستکاری زانیارییەکان"
-                  : "زیادکردنی دابینکەری نوێ"}
+              <small style={s.goldText}>{editingId ? "دەستکاری" : "زیادکردن"}</small>
+              <h2 style={s.panelTitle}>
+                {editingId ? "دەستکاری دابینکەر" : "تۆمارکردنی دابینکەری نوێ"}
               </h2>
             </div>
-            <div style={styles.panelIcon}>
-              {editingId ? "✏️" : "➕"}
-            </div>
+            <div style={s.panelIcon}>{editingId ? "✏️" : "➕"}</div>
           </div>
 
-          <div style={styles.formGrid}>
-            {fields.map((item) => (
-              <label key={item.key} style={styles.fieldLabel}>
-                <span>
-                  {item.icon} {item.label}
-                  {item.required && <span style={{ color: "#e7bd64" }}> *</span>}
+          <div style={s.formGrid}>
+            {fields.map(field => (
+              <label key={field.key} style={s.label}>
+                <span>{field.icon} {field.label}
+                  {field.required && <b style={{ color: "#e6c779" }}> *</b>}
                 </span>
                 <input
-                  style={styles.input}
-                  placeholder={item.label}
-                  value={form[item.key]}
-                  onChange={(e) => change(item.key, e.target.value)}
+                  style={s.input}
+                  placeholder={field.label}
+                  value={form[field.key]}
+                  onChange={e => change(field.key, e.target.value)}
                 />
               </label>
             ))}
           </div>
 
-          <label style={styles.fieldLabel}>
+          <label style={s.label}>
             <span>📝 تێبینی</span>
             <textarea
-              style={styles.textarea}
-              placeholder="تێبینییەکان لێرە بنووسە..."
+              style={s.textarea}
+              placeholder="تێبینییەکان بنووسە..."
               value={form.notes}
-              onChange={(e) => change("notes", e.target.value)}
+              onChange={e => change("notes", e.target.value)}
             />
           </label>
 
-          <button
-            onClick={save}
-            disabled={loading}
-            style={styles.saveButton}
-          >
-            {loading
-              ? "تکایە چاوەڕێ بکە..."
-              : editingId
-              ? "✓ پاشەکەوتکردنی گۆڕانکارییەکان"
-              : "+ زیادکردنی دابینکەر"}
+          <button onClick={save} disabled={loading} style={s.save}>
+            {loading ? "تکایە چاوەڕێ بکە..." :
+              editingId ? "✓ پاشەکەوتکردنی گۆڕانکاری" : "+ زیادکردنی دابینکەر"}
           </button>
 
           {editingId && (
-            <button
-              onClick={cancelEdit}
-              disabled={loading}
-              style={styles.cancelButton}
-            >
+            <button onClick={cancelEdit} disabled={loading} style={s.cancel}>
               هەڵوەشاندنەوە
             </button>
           )}
         </section>
 
-        {message && (
-          <div style={styles.message}>
-            {message}
-          </div>
-        )}
+        {message && <div style={s.message}>{message}</div>}
 
-        <div style={styles.listHeading}>
+        <div style={s.listHeading}>
           <div>
-            <p style={styles.smallGold}>کۆمپانیاکان</p>
-            <h2 style={styles.listTitle}>لیستی دابینکەران</h2>
+            <small style={s.goldText}>کۆمپانیاکان</small>
+            <h2 style={s.listTitle}>لیستی دابینکەران</h2>
           </div>
-          <span style={styles.countBadge}>{items.length} دابینکەر</span>
+          <span style={s.count}>{items.length} دابینکەر</span>
         </div>
 
-        <div style={styles.searchBox}>
-          <span style={{ fontSize: "20px" }}>🔎</span>
+        <div style={s.searchBox}>
+          <span>🔎</span>
           <input
-            style={styles.searchInput}
-            placeholder="گەڕان بە ناوی کۆمپانیا..."
+            style={s.search}
+            placeholder="گەڕان بە ناو، تەلەفۆن یان نوێنەر..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={e => setSearch(e.target.value)}
           />
         </div>
 
-        {filteredItems.length === 0 ? (
-          <div style={styles.emptyBox}>
-            <div style={{ fontSize: "43px" }}>🏢</div>
-            <h3 style={{ color: "#d6ad55" }}>
-              هیچ دابینکەرێک نەدۆزرایەوە
-            </h3>
-            <p style={styles.headerText}>
-              دابینکەرێک زیاد بکە یان وشەیەکی تر بگەڕێ
-            </p>
+        {filtered.length === 0 ? (
+          <div style={s.empty}>
+            <div style={{ fontSize: 42 }}>🏢</div>
+            <h3 style={{ color: "#e6c779" }}>هیچ دابینکەرێک نەدۆزرایەوە</h3>
+            <p style={s.sub}>دابینکەرێک زیاد بکە یان وشەیەکی تر بگەڕێ</p>
           </div>
         ) : (
-          <div style={styles.list}>
-            {filteredItems.map((item, index) => (
-              <article key={item.id} className="supplier-card" style={styles.supplierCard}>
-                <div style={styles.cardTop}>
-                  <div style={styles.companyInfo}>
-                    <div style={styles.companyIcon}>🏢</div>
+          <div style={s.list}>
+            {filtered.map((item, index) => (
+              <article key={item.id} className="supplier-card" style={s.card}>
+                <div style={s.cardTop}>
+                  <div style={s.company}>
+                    <div style={s.companyIcon}>🏢</div>
                     <div style={{ minWidth: 0 }}>
-                      <h3 style={styles.companyName}>
-                        {safeText(item.name)}
-                      </h3>
-                      <span style={styles.companyNumber}>
-                        دابینکەری ژمارە {index + 1}
-                      </span>
+                      <h3 style={s.companyName}>{safeText(item.name)}</h3>
+                      <small style={s.companyNumber}>دابینکەری ژمارە {index + 1}</small>
                     </div>
                   </div>
-                  <span style={styles.activeLabel}>دابینکەر</span>
+                  <span style={s.active}>دابینکەر</span>
                 </div>
 
-                <div style={styles.goldLine}></div>
+                <div style={s.goldLine} />
 
-                <div style={styles.detailsGrid}>
-                  <div style={styles.detail}>
-                    <span>📞 تەلەفۆن</span>
-                    <strong>{safeText(item.phone) || "تۆمار نەکراوە"}</strong>
-                  </div>
-                  <div style={styles.detail}>
-                    <span>👤 نوێنەری فرۆشتن</span>
-                    <strong>{safeText(item.sales_rep_name) || "تۆمار نەکراوە"}</strong>
-                  </div>
-                  <div style={styles.detail}>
-                    <span>🚚 شۆفێر</span>
-                    <strong>{safeText(item.driver_name) || "تۆمار نەکراوە"}</strong>
-                  </div>
-                  <div style={styles.detail}>
-                    <span>📱 تەلەفۆنی شۆفێر</span>
-                    <strong>{safeText(item.driver_phone) || "تۆمار نەکراوە"}</strong>
-                  </div>
+                <div style={s.details}>
+                  {[
+                    ["📞 تەلەفۆن", item.phone],
+                    ["👤 نوێنەری فرۆشتن", item.sales_rep_name],
+                    ["🚚 شۆفێر", item.driver_name],
+                    ["📱 تەلەفۆنی شۆفێر", item.driver_phone],
+                  ].map(([label, value]) => (
+                    <div key={label} style={s.detail}>
+                      <span>{label}</span>
+                      <strong>{safeText(value) || "تۆمار نەکراوە"}</strong>
+                    </div>
+                  ))}
                 </div>
 
-                <div style={styles.notesBox}>
-                  <strong style={{ color: "#d6ad55" }}>📝 تێبینی</strong>
-                  <p style={styles.notesText}>
-                    {safeText(item.notes) || "هیچ تێبینییەک نییە"}
-                  </p>
+                <div style={s.notesBox}>
+                  <strong style={s.goldText}>📝 تێبینی</strong>
+                  <p style={s.notesText}>{safeText(item.notes) || "هیچ تێبینییەک نییە"}</p>
                 </div>
 
-                <div style={styles.actions}>
-                  <button
-                    onClick={() => startEdit(item)}
-                    disabled={loading}
-                    style={styles.editButton}
-                  >
+                <div style={s.actions}>
+                  <button onClick={() => startEdit(item)} disabled={loading} style={s.edit}>
                     ✏️ دەستکاری
                   </button>
-                  <button
-                    onClick={() => remove(item.id)}
-                    disabled={loading}
-                    style={styles.deleteButton}
-                  >
+                  <button onClick={() => remove(item.id)} disabled={loading} style={s.delete}>
                     🗑️ سڕینەوە
                   </button>
                 </div>
@@ -495,313 +374,66 @@ export default function Suppliers() {
           </div>
         )}
 
-        <footer style={styles.footer}>
-          <div style={styles.goldLine}></div>
+        <footer style={s.footer}>
+          <div style={s.goldLine} />
           <p>هۆشەنگ مارکێت © 2026</p>
-          <span>بەڕێوەبردنی ئاسان و خێرا</span>
+          <small>بەڕێوەبردنی ئاسان و خێرا</small>
         </footer>
       </div>
     </main>
   );
 }
 
-const styles = {
-  main: {
-    minHeight: "100vh",
-    background: "#090909",
-    color: "#f5f0e5",
-    direction: "rtl",
-    padding: "18px 14px 30px",
-  },
-  container: {
-    maxWidth: "950px",
-    margin: "0 auto",
-  },
-  loading: {
-    minHeight: "100vh",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "#090909",
-    color: "#d6ad55",
-    direction: "rtl",
-  },
-  spinner: {
-    width: "32px",
-    height: "32px",
-    border: "3px solid #383024",
-    borderTop: "3px solid #d6ad55",
-    borderRadius: "50%",
-  },
-  header: {
-    background: "linear-gradient(135deg, #211b11, #111111 65%)",
-    border: "1px solid #554326",
-    borderRadius: "22px",
-    padding: "25px 20px 16px",
-    marginBottom: "22px",
-    boxShadow: "0 12px 35px #00000070",
-  },
-  headerTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "12px",
-  },
-  brand: {
-    color: "#d6ad55",
-    fontSize: "12px",
-    letterSpacing: "3px",
-    fontWeight: "bold",
-    direction: "ltr",
-    textAlign: "right",
-  },
-  headerTitle: {
-    fontSize: "23px",
-    margin: "12px 0 5px",
-    color: "#f5e7c3",
-  },
-  headerText: {
-    color: "#b7aa91",
-    fontSize: "13px",
-    margin: "6px 0",
-  },
-  logo: {
-    width: "65px",
-    height: "65px",
-    borderRadius: "19px",
-    background: "#382d19",
-    border: "1px solid #8b6d35",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "32px",
-    flexShrink: 0,
-  },
-  goldLine: {
-    height: "1px",
-    background: "linear-gradient(90deg, transparent, #d6ad55, transparent)",
-    margin: "18px 0 12px",
-  },
-  headerBottom: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: "8px",
-    color: "#c4b18a",
-    fontSize: "11px",
-    flexWrap: "wrap",
-  },
-  statsGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "11px",
-    marginBottom: "20px",
-  },
-  statCard: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "15px",
-    padding: "14px",
-  },
-  statIcon: {
-    fontSize: "27px",
-  },
-  statNumber: {
-    display: "block",
-    color: "#e6c779",
-    fontSize: "21px",
-  },
-  statLabel: {
-    color: "#a99e89",
-    fontSize: "11px",
-    marginTop: "4px",
-  },
-  panel: {
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "18px",
-    padding: "18px",
-    marginBottom: "20px",
-  },
-  panelHeading: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "16px",
-  },
-  smallGold: {
-    color: "#d6ad55",
-    fontSize: "12px",
-    margin: "0 0 5px",
-  },
-  panelTitle: {
-    color: "#e8d5aa",
-    fontSize: "17px",
-    margin: 0,
-  },
-  panelIcon: {
-    width: "45px",
-    height: "45px",
-    borderRadius: "13px",
-    background: "#302719",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "23px",
-  },
-  formGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
-    gap: "12px",
-  },
-  fieldLabel: {
-    display: "block",
-    color: "#c8b993",
-    fontSize: "13px",
-    marginBottom: "13px",
-  },
-  input: {
-    width: "100%",
-    padding: "13px",
-    marginTop: "8px",
-    background: "#0c0c0b",
-    color: "#fff",
-    border: "1px solid #51432d",
-    borderRadius: "10px",
-    fontSize: "14px",
-    textAlign: "right",
-  },
-  textarea: {
-    width: "100%",
-    minHeight: "105px",
-    padding: "13px",
-    marginTop: "8px",
-    background: "#0c0c0b",
-    color: "#fff",
-    border: "1px solid #51432d",
-    borderRadius: "10px",
-    fontSize: "14px",
-    lineHeight: "1.8",
-    resize: "vertical",
-    textAlign: "right",
-  },
-  saveButton: {
-    width: "100%",
-    padding: "15px",
-    marginTop: "5px",
-    background: "linear-gradient(135deg, #d9b45f, #a77b2d)",
-    color: "#17120a",
-    border: "none",
-    borderRadius: "10px",
-    fontSize: "15px",
-    fontWeight: "bold",
-  },
-  cancelButton: {
-    width: "100%",
-    padding: "12px",
-    marginTop: "9px",
-    background: "#292929",
-    color: "#ddd",
-    border: "1px solid #555",
-    borderRadius: "10px",
-    fontSize: "14px",
-  },
-  message: {
-    margin: "15px 0",
-    padding: "13px",
-    background: "#2b2417",
-    border: "1px solid #66502b",
-    color: "#e8d5aa",
-    borderRadius: "10px",
-    lineHeight: "1.8",
-    overflowWrap: "anywhere",
-    fontSize: "13px",
-  },
-  listHeading: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "10px",
-    margin: "28px 2px 15px",
-  },
-  listTitle: {
-    color: "#f2dfb3",
-    fontSize: "21px",
-    margin: 0,
-  },
-  countBadge: {
-    color: "#e4c77f",
-    background: "#2b2417",
-    border: "1px solid #66502b",
-    borderRadius: "20px",
-    padding: "8px 12px",
-    fontSize: "12px",
-    whiteSpace: "nowrap",
-  },
-  searchBox: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "12px",
-    padding: "0 13px",
-    marginBottom: "18px",
-  },
-  searchInput: {
-    width: "100%",
-    padding: "14px 0",
-    background: "transparent",
-    color: "white",
-    border: "none",
-    fontSize: "14px",
-    textAlign: "right",
-    outline: "none",
-  },
-  emptyBox: {
-    background: "#171614",
-    border: "1px dashed #66502b",
-    borderRadius: "16px",
-    textAlign: "center",
-    padding: "30px 15px",
-  },
-  list: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "13px",
-  },
-  supplierCard: {
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "16px",
-    padding: "16px",
-  },
-  cardTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "8px",
-  },
-  companyInfo: {
-    display: "flex",
-    alignItems: "center",
-    gap: "11px",
-    minWidth: 0,
-  },
-  companyIcon: {
-    width: "43px",
-    height: "43px",
-    borderRadius: "12px",
-    background: "#302719",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "22px",
-    flexShrink: 0,
-  },
-  companyName: {
-    color: "#f1e6cf",
-    fontSize: "1
+const s = {
+  main: { minHeight: "100vh", background: "#090909", color: "#f5f0e5", direction: "rtl", padding: "18px 14px 35px" },
+  container: { maxWidth: 950, margin: "0 auto" },
+  loading: { minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", background: "#090909", color: "#d6ad55", direction: "rtl" },
+  spinner: { width: 32, height: 32, border: "3px solid #383024", borderTop: "3px solid #d6ad55", borderRadius: "50%" },
+  header: { background: "linear-gradient(135deg,#211b11,#111)", border: "1px solid #554326", borderRadius: 22, padding: "25px 20px 16px", marginBottom: 22, boxShadow: "0 12px 35px #00000070" },
+  headerTop: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  brand: { color: "#d6ad55", fontSize: 12, letterSpacing: 3, fontWeight: "bold", direction: "ltr", textAlign: "right" },
+  title: { fontSize: 23, margin: "12px 0 5px", color: "#f5e7c3" },
+  sub: { color: "#b7aa91", fontSize: 13, margin: "6px 0" },
+  logo: { width: 65, height: 65, borderRadius: 19, background: "#382d19", border: "1px solid #8b6d35", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, flexShrink: 0 },
+  goldLine: { height: 1, background: "linear-gradient(90deg,transparent,#d6ad55,transparent)", margin: "18px 0 12px" },
+  headerBottom: { display: "flex", justifyContent: "space-between", gap: 8, color: "#c4b18a", fontSize: 11, flexWrap: "wrap" },
+  stats: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 11, marginBottom: 20 },
+  stat: { display: "flex", alignItems: "center", gap: 12, background: "#171614", border: "1px solid #393126", borderRadius: 15, padding: 14 },
+  statIcon: { fontSize: 27 },
+  statNumber: { display: "block", color: "#e6c779", fontSize: 21 },
+  statLabel: { display: "block", color: "#a99e89", fontSize: 11, marginTop: 4 },
+  panel: { background: "#171614", border: "1px solid #393126", borderRadius: 18, padding: 18, marginBottom: 20 },
+  panelHeading: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  goldText: { color: "#d6ad55", fontSize: 12 },
+  panelTitle: { color: "#e8d5aa", fontSize: 17, margin: 0 },
+  panelIcon: { width: 45, height: 45, borderRadius: 13, background: "#302719", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 23 },
+  formGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,230px),1fr))", gap: 12 },
+  label: { display: "block", color: "#c8b993", fontSize: 13, marginBottom: 13 },
+  input: { width: "100%", padding: 13, marginTop: 8, background: "#0c0c0b", color: "#fff", border: "1px solid #51432d", borderRadius: 10, fontSize: 14, textAlign: "right" },
+  textarea: { width: "100%", minHeight: 105, padding: 13, marginTop: 8, background: "#0c0c0b", color: "#fff", border: "1px solid #51432d", borderRadius: 10, fontSize: 14, lineHeight: 1.8, resize: "vertical", textAlign: "right" },
+  save: { width: "100%", padding: 15, marginTop: 5, background: "linear-gradient(135deg,#d9b45f,#a77b2d)", color: "#17120a", border: 0, borderRadius: 10, fontSize: 15, fontWeight: "bold" },
+  cancel: { width: "100%", padding: 12, marginTop: 9, background: "#292929", color: "#ddd", border: "1px solid #555", borderRadius: 10, fontSize: 14 },
+  message: { margin: "15px 0", padding: 13, background: "#2b2417", border: "1px solid #66502b", color: "#e8d5aa", borderRadius: 10, lineHeight: 1.8, overflowWrap: "anywhere", fontSize: 13 },
+  listHeading: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, margin: "28px 2px 15px" },
+  listTitle: { color: "#f2dfb3", fontSize: 21, margin: 0 },
+  count: { color: "#e4c77f", background: "#2b2417", border: "1px solid #66502b", borderRadius: 20, padding: "8px 12px", fontSize: 12, whiteSpace: "nowrap" },
+  searchBox: { display: "flex", alignItems: "center", gap: 10, background: "#171614", border: "1px solid #393126", borderRadius: 12, padding: "0 13px", marginBottom: 18 },
+  search: { width: "100%", padding: "14px 0", background: "transparent", color: "white", border: 0, fontSize: 14, textAlign: "right", outline: "none" },
+  empty: { background: "#171614", border: "1px dashed #66502b", borderRadius: 16, textAlign: "center", padding: "30px 15px" },
+  list: { display: "flex", flexDirection: "column", gap: 13 },
+  card: { background: "#171614", border: "1px solid #393126", borderRadius: 16, padding: 16 },
+  cardTop: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  company: { display: "flex", alignItems: "center", gap: 11, minWidth: 0 },
+  companyIcon: { width: 43, height: 43, borderRadius: 12, background: "#302719", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 },
+  companyName: { color: "#f1e6cf", fontSize: 17, margin: 0, overflowWrap: "anywhere" },
+  companyNumber: { color: "#a99e89", fontSize: 11 },
+  active: { color: "#e4c77f", background: "#302719", border: "1px solid #66502b", borderRadius: 20, padding: "6px 10px", fontSize: 11, whiteSpace: "nowrap" },
+  details: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,200px),1fr))", gap: 12 },
+  detail: { background: "#10100f", border: "1px solid #302a20", borderRadius: 10, padding: 12, minWidth: 0 },
+  notesBox: { background: "#211c13", border: "1px solid #49391f", borderRadius: 10, padding: 12, marginTop: 13 },
+  notesText: { color: "#d1c5ac", fontSize: 13, lineHeight: 1.8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 },
+  actions: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 },
+  edit: { padding: 12, border: "1px solid #8b6d35", background: "#302719", color: "#e6c779", borderRadius: 9, fontWeight: "bold" },
+  delete: { padding: 12, border: "1px solid #743d35", background: "#301b19", color: "#f0a69b", borderRadius: 9, fontWeight: "bold" },
+  footer: { textAlign: "center", color: "#a99e89", fontSize: 12, marginTop: 35, paddingBottom: 15 },
+};
