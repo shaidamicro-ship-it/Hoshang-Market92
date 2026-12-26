@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 const users = {
-  waleed2001: "waleed2001@hoshangmarket.example",
+  waleed2000: "waleed2001@hoshangmarket.example",
   hoshang97: "hoshang97@hoshangmarket.example",
   shaida94: "shaida94@hoshangmarket.example",
 };
 
 export default function LoginPage() {
   const router = useRouter();
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
