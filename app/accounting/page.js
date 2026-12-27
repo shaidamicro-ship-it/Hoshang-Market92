@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 const BUCKET = "supplier-debt-receipts";
+const GOLD = "#d4af37";
 
 function localDate(date = new Date()) {
   const y = date.getFullYear();
@@ -18,12 +19,84 @@ function localDate(date = new Date()) {
 const money = (value) =>
   Number(value || 0).toLocaleString("en-US") + " د.ع";
 
+const styles = {
+  page: {
+    minHeight: "100vh",
+    background: "#090909",
+    color: "#f5f5f5",
+    padding: "18px 13px 40px",
+    direction: "rtl",
+    fontFamily: "Arial, sans-serif",
+  },
+  container: { maxWidth: 760, margin: "auto" },
+  header: {
+    background: "linear-gradient(135deg,#211b0d,#090909)",
+    border: "1px solid #806b32",
+    borderRadius: 17,
+    padding: 22,
+    marginBottom: 18,
+    boxShadow: "0 5px 22px #000",
+  },
+  title: { color: GOLD, margin: "0 0 8px", fontSize: 23 },
+  subtitle: { color: "#b7aa83", margin: 0, fontSize: 13 },
+  card: {
+    background: "#151515",
+    border: "1px solid #383126",
+    borderRadius: 15,
+    padding: 17,
+    marginBottom: 14,
+    boxShadow: "0 4px 15px #00000055",
+  },
+  heading: { color: GOLD, fontSize: 18, marginTop: 0 },
+  label: {
+    display: "block",
+    color: "#dfc879",
+    fontWeight: "bold",
+    fontSize: 14,
+    marginTop: 14,
+    marginBottom: 7,
+  },
+  input: {
+    width: "100%",
+    padding: 13,
+    border: "1px solid #51462d",
+    borderRadius: 9,
+    fontSize: 16,
+    boxSizing: "border-box",
+    background: "#090909",
+    color: "white",
+    outline: "none",
+  },
+  button: {
+    border: "1px solid #66552d",
+    borderRadius: 9,
+    padding: "12px 15px",
+    fontSize: 14,
+    cursor: "pointer",
+    fontWeight: "bold",
+    background: "#272115",
+    color: GOLD,
+  },
+  primary: {
+    width: "100%",
+    background: GOLD,
+    color: "#111",
+    border: "none",
+    borderRadius: 10,
+    padding: 14,
+    fontSize: 16,
+    fontWeight: "bold",
+    cursor: "pointer",
+    marginTop: 15,
+  },
+  muted: { color: "#aaa", fontSize: 13 },
+};
+
 export default function AccountingPage() {
   const router = useRouter();
   const today = localDate();
 
   const [authChecking, setAuthChecking] = useState(true);
-
   const [section, setSection] = useState("menu");
 
   const [entries, setEntries] = useState([]);
@@ -61,7 +134,6 @@ export default function AccountingPage() {
   const [receiptUrl, setReceiptUrl] = useState("");
   const [receiptLoading, setReceiptLoading] = useState(false);
 
-  // پاراستنی پەڕە بە سیستەمی Login
   useEffect(() => {
     let mounted = true;
 
@@ -70,7 +142,7 @@ export default function AccountingPage() {
 
       if (!mounted) return;
 
-      if (error || !data.session) {
+      if (error || !data?.session) {
         router.replace("/login");
       } else {
         setAuthChecking(false);
@@ -82,8 +154,6 @@ export default function AccountingPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!mounted) return;
-
       if (event === "SIGNED_OUT" || !session) {
         router.replace("/login");
       }
@@ -94,40 +164,6 @@ export default function AccountingPage() {
       subscription.unsubscribe();
     };
   }, [router]);
-
-  const cardStyle = {
-    background: "white",
-    borderRadius: 14,
-    padding: 15,
-    marginBottom: 14,
-    boxShadow: "0 2px 8px #0000000d",
-  };
-
-  const inputStyle = {
-    width: "100%",
-    padding: 12,
-    border: "1px solid #d1d5db",
-    borderRadius: 9,
-    fontSize: 16,
-    marginTop: 6,
-    boxSizing: "border-box",
-    background: "white",
-  };
-
-  const buttonStyle = {
-    border: "none",
-    borderRadius: 9,
-    padding: "11px 15px",
-    fontSize: 14,
-    cursor: "pointer",
-    fontWeight: "bold",
-  };
-
-  const greenButton = {
-    ...buttonStyle,
-    background: "#166534",
-    color: "white",
-  };
 
   async function loadEntries() {
     setLoading(true);
@@ -149,8 +185,57 @@ export default function AccountingPage() {
     setLoading(false);
   }
 
+  async function loadDebts() {
+    setDebtLoading(true);
+    setDebtError("");
+
+    const [supplierResult, debtResult, paymentResult] =
+      await Promise.all([
+        supabase
+          .from("suppliers")
+          .select("*")
+          .eq("store_id", STORE_ID)
+          .order("name"),
+
+        supabase
+          .from("supplier_debts")
+          .select("*")
+          .eq("store_id", STORE_ID)
+          .order("debt_date", { ascending: false }),
+
+        supabase
+          .from("supplier_debt_payments")
+          .select("*")
+          .eq("store_id", STORE_ID)
+          .order("payment_date", { ascending: false }),
+      ]);
+
+    if (supplierResult.error) {
+      setDebtError("هەڵە لە دابینکەرەکان: " + supplierResult.error.message);
+    } else {
+      setSuppliers(supplierResult.data || []);
+    }
+
+    if (debtResult.error) {
+      setDebtError("هەڵە لە قەرزەکان: " + debtResult.error.message);
+    } else {
+      setDebts(debtResult.data || []);
+    }
+
+    if (paymentResult.error) {
+      setDebtError("هەڵە لە پارەدانەکان: " + paymentResult.error.message);
+    } else {
+      setPayments(paymentResult.data || []);
+    }
+
+    setDebtLoading(false);
+  }
+
   useEffect(() => {
-    if (!authChecking) loadEntries();
+    if (!authChecking) {
+      loadEntries();
+      loadDebts();
+    }
   }, [authChecking]);
 
   function resetForm() {
@@ -181,19 +266,15 @@ export default function AccountingPage() {
       updated_at: new Date().toISOString(),
     };
 
-    let result;
-
-    if (editingId) {
-      result = await supabase
-        .from("daily_finances")
-        .update(record)
-        .eq("id", editingId)
-        .eq("store_id", STORE_ID);
-    } else {
-      result = await supabase
-        .from("daily_finances")
-        .insert(record);
-    }
+    const result = editingId
+      ? await supabase
+          .from("daily_finances")
+          .update(record)
+          .eq("id", editingId)
+          .eq("store_id", STORE_ID)
+      : await supabase
+          .from("daily_finances")
+          .insert(record);
 
     if (result.error) {
       setError("تۆمارکردن سەرکەوتوو نەبوو: " + result.error.message);
@@ -287,56 +368,6 @@ export default function AccountingPage() {
       return groups;
     }, {})
   ).sort((a, b) => b.date.localeCompare(a.date));
-
-  async function loadDebts() {
-    setDebtLoading(true);
-    setDebtError("");
-
-    const [supplierResult, debtResult, paymentResult] =
-      await Promise.all([
-        supabase
-          .from("suppliers")
-          .select("*")
-          .eq("store_id", STORE_ID)
-          .order("name"),
-
-        supabase
-          .from("supplier_debts")
-          .select("*")
-          .eq("store_id", STORE_ID)
-          .order("debt_date", { ascending: false }),
-
-        supabase
-          .from("supplier_debt_payments")
-          .select("*")
-          .eq("store_id", STORE_ID)
-          .order("payment_date", { ascending: false }),
-      ]);
-
-    if (supplierResult.error) {
-      setDebtError("هەڵە لە وەرگرتنی دابینکەرەکان: " + supplierResult.error.message);
-    } else {
-      setSuppliers(supplierResult.data || []);
-    }
-
-    if (debtResult.error) {
-      setDebtError("هەڵە لە وەرگرتنی قەرزەکان: " + debtResult.error.message);
-    } else {
-      setDebts(debtResult.data || []);
-    }
-
-    if (paymentResult.error) {
-      setDebtError("هەڵە لە وەرگرتنی پارەدانەکان: " + paymentResult.error.message);
-    } else {
-      setPayments(paymentResult.data || []);
-    }
-
-    setDebtLoading(false);
-  }
-
-  useEffect(() => {
-    if (!authChecking) loadDebts();
-  }, [authChecking]);
 
   function getSupplierName(id) {
     const supplier = suppliers.find((s) => s.id === id);
@@ -502,858 +533,785 @@ export default function AccountingPage() {
     setReceiptLoading(false);
   }
 
-  // تا دڵنیابوون لە Login هیچ داتایەک پیشان نادرێت
   if (authChecking) {
     return (
       <main style={{
-        minHeight: "100vh",
+        ...styles.page,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        direction: "rtl",
-        fontFamily: "Arial",
-        background: "#f1f5f9",
       }}>
-        <h3>تکایە چاوەڕێ بکە...</h3>
+        تکایە چاوەڕێ بکە...
       </main>
     );
   }
 
-  return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#f1f5f9",
+  const summaryCard = (label, value, color = GOLD) => (
+    <div style={{
+      background: "#211d13",
+      border: "1px solid #574827",
       padding: 15,
-      direction: "rtl",
-      fontFamily: "Arial",
-      color: "#1f2937",
+      borderRadius: 12,
+      marginBottom: 10,
     }}>
+      <div style={{ color: "#c7b77e", fontSize: 14 }}>{label}</div>
+      <h2 style={{ color, margin: "8px 0 0", fontSize: 21 }}>
+        {money(value)}
+      </h2>
+    </div>
+  );
 
-      <header style={{
-        background: "#14532d",
-        color: "white",
-        padding: 20,
-        borderRadius: 14,
-        marginBottom: 18,
-        boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
-      }}>
-        <h2 style={{ margin: "0 0 8px", fontSize: 21 }}>
-          ژمێریاری هۆشەنگ مارکێت
-        </h2>
-        <p style={{ margin: 0, fontSize: 14, color: "#DCFCE7" }}>
-          بەڕێوەبردنی ژمێریاری و قەرزەکان
-        </p>
-      </header>
+  return (
+    <main dir="rtl" style={styles.page}>
+      <div style={styles.container}>
 
-      {section !== "menu" && (
-        <button
-          type="button"
-          onClick={() => {
-            setSection("menu");
-            setDebtError("");
-            setError("");
-          }}
+        <a
+          href="/"
           style={{
-            ...buttonStyle,
-            background: "#e5e7eb",
-            color: "#111827",
-            width: "100%",
-            marginBottom: 14,
+            display: "inline-block",
+            color: GOLD,
+            textDecoration: "none",
+            fontWeight: "bold",
+            marginBottom: 15,
           }}
         >
-          ← گەڕانەوە بۆ بەشی ژمێریاری
-        </button>
-      )}
+          ← گەڕانەوە بۆ سەرەتا
+        </a>
 
-      {error && (
-        <div style={{
-          ...cardStyle,
-          color: "#b91c1c",
-          background: "#fee2e2",
-        }}>
-          {error}
-        </div>
-      )}
+        <header style={styles.header}>
+          <div style={{ fontSize: 28, marginBottom: 9 }}>💰</div>
+          <h1 style={styles.title}>ژمێریاری هۆشەنگ مارکێت</h1>
+          <p style={styles.subtitle}>
+            بەڕێوەبردنی ژمێریاری و قەرزەکان
+          </p>
+        </header>
 
-      {debtError && (
-        <div style={{
-          ...cardStyle,
-          color: "#b91c1c",
-          background: "#fee2e2",
-        }}>
-          {debtError}
-        </div>
-      )}
-
-      {section === "menu" && (
-        <>
+        {section !== "menu" && (
           <button
             type="button"
-            onClick={() => setSection("finance")}
-            style={{
-              ...buttonStyle,
-              width: "100%",
-              padding: 20,
-              marginBottom: 13,
-              background: "#1e40af",
-              color: "white",
-              fontSize: 17,
-              textAlign: "right",
+            onClick={() => {
+              setSection("menu");
+              setDebtError("");
+              setError("");
             }}
+            style={{ ...styles.button, width: "100%", marginBottom: 14 }}
           >
-            <div>بەڕێوەبردنی فرۆش و خەرجییەکان</div>
-            <div style={{ fontSize: 12, fontWeight: "normal", marginTop: 7 }}>
-              تۆمارکردن و مێژوو و کۆی فرۆش و خەرجی
-            </div>
+            ← گەڕانەوە بۆ بەشی ژمێریاری
           </button>
+        )}
 
-          <button
-            type="button"
-            onClick={() => setSection("debts")}
-            style={{
-              ...buttonStyle,
-              width: "100%",
-              padding: 20,
-              marginBottom: 13,
-              background: "#be185d",
-              color: "white",
-              fontSize: 17,
-              textAlign: "right",
-            }}
-          >
-            <div>تۆماری قەرزی کۆمپانیا دابینکەرەکان</div>
-            <div style={{ fontSize: 12, fontWeight: "normal", marginTop: 7 }}>
-              قەرز، پارەدان، ماوەی قەرز و بەڵگەنامەکان
-            </div>
-          </button>
-        </>
-      )}
+        {error && (
+          <div style={{
+            ...styles.card,
+            color: "#ff9999",
+            borderColor: "#883b3b",
+          }}>
+            {error}
+          </div>
+        )}
 
-      {section === "finance" && (
-        <>
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>
-              {editingId ? "دەستکاریکردنی تۆمار" : "تۆمارکردنی نوێ"}
-            </h3>
+        {debtError && (
+          <div style={{
+            ...styles.card,
+            color: "#ff9999",
+            borderColor: "#883b3b",
+          }}>
+            {debtError}
+          </div>
+        )}
 
-            <form onSubmit={saveEntry}>
-              <label>جۆری تۆمار</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                style={inputStyle}
-              >
-                <option value="sale">فرۆش</option>
-                <option value="expense">خەرجی</option>
-              </select>
+        {section === "menu" && (
+          <>
+            <button
+              type="button"
+              onClick={() => setSection("finance")}
+              style={{
+                ...styles.card,
+                width: "100%",
+                textAlign: "right",
+                cursor: "pointer",
+                color: "white",
+                display: "block",
+                borderRight: `5px solid ${GOLD}`,
+              }}
+            >
+              <div style={{ fontSize: 27, marginBottom: 10 }}>💵</div>
+              <strong style={{ color: GOLD, fontSize: 18 }}>
+                بەڕێوەبردنی فرۆش و خەرجییەکان
+              </strong>
+              <p style={styles.muted}>
+                تۆمارکردن، مێژوو و کۆی فرۆش و خەرجی
+              </p>
+              <span style={{ color: GOLD }}>کردنەوە ←</span>
+            </button>
 
-              <label style={{ display: "block", marginTop: 14 }}>
-                بڕی پارە (دینار)
-              </label>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="بڕی پارە بنووسە"
-                required
-                style={inputStyle}
-              />
+            <button
+              type="button"
+              onClick={() => setSection("debts")}
+              style={{
+                ...styles.card,
+                width: "100%",
+                textAlign: "right",
+                cursor: "pointer",
+                color: "white",
+                display: "block",
+                borderRight: "5px solid #d18baf",
+              }}
+            >
+              <div style={{ fontSize: 27, marginBottom: 10 }}>📒</div>
+              <strong style={{ color: "#e6a8ca", fontSize: 18 }}>
+                تۆماری قەرزی کۆمپانیا دابینکەرەکان
+              </strong>
+              <p style={styles.muted}>
+                قەرز، پارەدان، ماوەی قەرز و بەڵگەنامەکان
+              </p>
+              <span style={{ color: "#e6a8ca" }}>کردنەوە ←</span>
+            </button>
+          </>
+        )}
 
-              <label style={{ display: "block", marginTop: 14 }}>
-                بەروار
-              </label>
-              <input
-                type="date"
-                value={entryDate}
-                onChange={(e) => setEntryDate(e.target.value)}
-                required
-                style={inputStyle}
-              />
+        {section === "finance" && (
+          <>
+            <section style={styles.card}>
+              <h3 style={styles.heading}>
+                {editingId ? "✏️ دەستکاریکردنی تۆمار" : "➕ تۆمارکردنی نوێ"}
+              </h3>
 
-              <label style={{ display: "block", marginTop: 14 }}>
-                تێبینی (ئارەزوومەندانە)
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="تێبینییەک بنووسە..."
-                rows={2}
-                style={inputStyle}
-              />
-
-              <button
-                type="submit"
-                disabled={saving}
-                style={{
-                  ...greenButton,
-                  width: "100%",
-                  marginTop: 15,
-                  opacity: saving ? 0.6 : 1,
-                }}
-              >
-                {saving ? "چاوەڕێ بکە..." : editingId ? "پاشەکەوتی گۆڕانکاری" : "تۆمارکردن"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  style={{
-                    ...buttonStyle,
-                    width: "100%",
-                    marginTop: 8,
-                    background: "#e5e7eb",
-                    color: "#111827",
-                  }}
+              <form onSubmit={saveEntry}>
+                <label style={styles.label}>جۆری تۆمار</label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                  style={styles.input}
                 >
-                  هەڵوەشاندنەوەی دەستکاری
-                </button>
-              )}
-            </form>
-          </section>
+                  <option value="sale">فرۆش</option>
+                  <option value="expense">خەرجی</option>
+                </select>
 
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>کۆی فرۆش و خەرجی</h3>
+                <label style={styles.label}>بڕی پارە (دینار)</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="بڕی پارە بنووسە"
+                  required
+                  style={styles.input}
+                />
 
-            <div style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 7,
-              marginBottom: 15,
-            }}>
-              {[
-                ["today", "ئەمڕۆ"],
-                ["7days", "٧ ڕۆژی ڕابردوو"],
-                ["month", "ئەم مانگە"],
-                ["custom", "ماوەی دیاریکراو"],
-              ].map(([value, label]) => (
+                <label style={styles.label}>بەروار</label>
+                <input
+                  type="date"
+                  value={entryDate}
+                  onChange={(e) => setEntryDate(e.target.value)}
+                  required
+                  style={styles.input}
+                />
+
+                <label style={styles.label}>تێبینی (ئارەزوومەندانە)</label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="تێبینییەک بنووسە..."
+                  rows={3}
+                  style={{ ...styles.input, resize: "vertical" }}
+                />
+
                 <button
-                  key={value}
-                  type="button"
-                  onClick={() => choosePeriod(value)}
-                  style={{
-                    ...buttonStyle,
-                    background: period === value ? "#166534" : "#e5e7eb",
-                    color: period === value ? "white" : "#111827",
-                  }}
+                  type="submit"
+                  disabled={saving}
+                  style={{ ...styles.primary, opacity: saving ? 0.6 : 1 }}
                 >
-                  {label}
+                  {saving
+                    ? "چاوەڕێ بکە..."
+                    : editingId
+                    ? "پاشەکەوتی گۆڕانکاری"
+                    : "تۆمارکردن"}
                 </button>
-              ))}
-            </div>
 
-            {period === "custom" && (
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    style={{ ...styles.button, width: "100%", marginTop: 8 }}
+                  >
+                    هەڵوەشاندنەوەی دەستکاری
+                  </button>
+                )}
+              </form>
+            </section>
+
+            <section style={styles.card}>
+              <h3 style={styles.heading}>📊 کۆی فرۆش و خەرجی</h3>
+
               <div style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 10,
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 7,
                 marginBottom: 15,
               }}>
-                <div>
-                  <label>لە بەرواری</label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label>تا بەرواری</label>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-            )}
-
-            {startDate > endDate && (
-              <p style={{ color: "#b91c1c" }}>
-                بەرواری دەستپێک نابێت لە بەرواری کۆتایی دواتر بێت.
-              </p>
-            )}
-
-            <div style={{
-              background: "#f0fdf4",
-              padding: 13,
-              borderRadius: 10,
-              marginBottom: 10,
-            }}>
-              <div style={{ color: "#166534" }}>کۆی فرۆش</div>
-              <h2 style={{ margin: "5px 0" }}>{money(sales)}</h2>
-            </div>
-
-            <div style={{
-              background: "#fff7ed",
-              padding: 13,
-              borderRadius: 10,
-              marginBottom: 10,
-            }}>
-              <div style={{ color: "#c2410c" }}>کۆی خەرجی</div>
-              <h2 style={{ margin: "5px 0" }}>{money(expenses)}</h2>
-            </div>
-
-            <div style={{
-              background: "#eff6ff",
-              padding: 13,
-              borderRadius: 10,
-            }}>
-              <div style={{ color: "#1d4ed8" }}>
-                جیاوازی فرۆش و خەرجی
-              </div>
-              <h2 style={{ margin: "5px 0" }}>{money(difference)}</h2>
-            </div>
-
-            <p style={{ fontSize: 12, color: "#64748b", marginBottom: 0 }}>
-              ئەم ژمارانە تەنها لەسەر بنەمای ئەو تۆمارانەن کە داخڵت کردوون؛
-              جیاوازییەکە قازانجی ڕاستەقینە نییە.
-            </p>
-          </section>
-
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>کۆی ڕۆژانە</h3>
-
-            {dailyTotals.length === 0 ? (
-              <p style={{ color: "#64748b" }}>هیچ تۆمارێک لەم ماوەیەدا نییە.</p>
-            ) : (
-              dailyTotals.map((day) => (
-                <div
-                  key={day.date}
-                  style={{
-                    borderBottom: "1px solid #e5e7eb",
-                    padding: "10px 0",
-                  }}
-                >
-                  <strong>{day.date}</strong>
-                  <p style={{ margin: "6px 0", color: "#166534" }}>
-                    فرۆش: {money(day.sales)}
-                  </p>
-                  <p style={{ margin: "6px 0", color: "#c2410c" }}>
-                    خەرجی: {money(day.expenses)}
-                  </p>
-                  <p style={{ margin: "6px 0", color: "#1d4ed8" }}>
-                    جیاوازی: {money(day.sales - day.expenses)}
-                  </p>
-                </div>
-              ))
-            )}
-          </section>
-
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>مێژووی تۆمارەکان</h3>
-
-            {loading ? (
-              <p>چاوەڕێ بکە...</p>
-            ) : entries.length === 0 ? (
-              <p style={{ color: "#64748b" }}>هێشتا هیچ تۆمارێک نییە.</p>
-            ) : (
-              entries.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    borderBottom: "1px solid #e5e7eb",
-                    padding: "12px 0",
-                  }}
-                >
-                  <strong style={{
-                    color: item.entry_type === "sale" ? "#166534" : "#c2410c",
-                  }}>
-                    {item.entry_type === "sale" ? "فرۆش" : "خەرجی"}
-                  </strong>
-
-                  <h3 style={{ margin: "5px 0" }}>
-                    {money(item.amount)}
-                  </h3>
-
-                  <div style={{ fontSize: 13, color: "#64748b" }}>
-                    {item.entry_date}
-                  </div>
-
-                  {item.notes && (
-                    <p style={{ margin: "6px 0" }}>{item.notes}</p>
-                  )}
-
-                  <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
-                    <button
-                      type="button"
-                      onClick={() => editEntry(item)}
-                      style={{
-                        ...buttonStyle,
-                        background: "#dbeafe",
-                        color: "#1d4ed8",
-                      }}
-                    >
-                      دەستکاری
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => deleteEntry(item.id)}
-                      style={{
-                        ...buttonStyle,
-                        background: "#fee2e2",
-                        color: "#b91c1c",
-                      }}
-                    >
-                      سڕینەوە
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
-
-          <button
-            type="button"
-            onClick={loadEntries}
-            style={{
-              ...greenButton,
-              width: "100%",
-              marginBottom: 25,
-            }}
-          >
-            نوێکردنەوەی زانیارییەکان
-          </button>
-        </>
-      )}
-
-      {section === "debts" && (
-        <>
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>تۆمارکردنی قەرزی نوێ</h3>
-
-            <form onSubmit={saveDebt}>
-              <label>کۆمپانیا / دابینکەر</label>
-              <select
-                value={supplierId}
-                onChange={(e) => setSupplierId(e.target.value)}
-                required
-                style={inputStyle}
-              >
-                <option value="">دابینکەر هەڵبژێرە</option>
-                {suppliers.map((supplier) => (
-                  <option key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </option>
-                ))}
-              </select>
-
-              {suppliers.length === 0 && !debtLoading && (
-                <p style={{ color: "#b91c1c", fontSize: 13 }}>
-                  هیچ دابینکەرێک تۆمار نەکراوە. سەرەتا دابینکەر زیاد بکە.
-                </p>
-              )}
-
-              <label style={{ display: "block", marginTop: 14 }}>
-                بڕی قەرز (دینار)
-              </label>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                required
-                value={debtAmount}
-                onChange={(e) => setDebtAmount(e.target.value)}
-                placeholder="بڕی قەرز بنووسە"
-                style={inputStyle}
-              />
-
-              <label style={{ display: "block", marginTop: 14 }}>
-                بەرواری قەرز
-              </label>
-              <input
-                type="date"
-                required
-                value={debtDate}
-                onChange={(e) => setDebtDate(e.target.value)}
-                style={inputStyle}
-              />
-
-              <label style={{ display: "block", marginTop: 14 }}>
-                تێبینی
-              </label>
-              <textarea
-                value={debtNotes}
-                onChange={(e) => setDebtNotes(e.target.value)}
-                placeholder="ژمارەی پسوڵە یان وردەکاری..."
-                rows={2}
-                style={inputStyle}
-              />
-
-              <label style={{ display: "block", marginTop: 14 }}>
-                وێنەی پسوڵە یان بەڵگەی قەرز
-              </label>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={(e) => setReceipt(e.target.files?.[0] || null)}
-                style={inputStyle}
-              />
-
-              {receipt && (
-                <p style={{ fontSize: 13, color: "#166534" }}>
-                  وێنە هەڵبژێردرا: {receipt.name}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={debtSaving || suppliers.length === 0}
-                style={{
-                  ...greenButton,
-                  width: "100%",
-                  marginTop: 15,
-                  opacity: debtSaving ? 0.6 : 1,
-                }}
-              >
-                {debtSaving ? "تکایە چاوەڕێ بکە..." : "تۆمارکردنی قەرز"}
-              </button>
-            </form>
-          </section>
-
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>پوختەی قەرزەکان</h3>
-
-            <div style={{
-              background: "#eff6ff",
-              padding: 13,
-              borderRadius: 10,
-              marginBottom: 10,
-            }}>
-              <div>کۆی قەرزی سەرەتایی</div>
-              <h2 style={{ margin: "5px 0" }}>
-                {money(debts.reduce((s, d) => s + Number(d.amount), 0))}
-              </h2>
-            </div>
-
-            <div style={{
-              background: "#f0fdf4",
-              padding: 13,
-              borderRadius: 10,
-              marginBottom: 10,
-            }}>
-              <div>کۆی پارەی دراو</div>
-              <h2 style={{ margin: "5px 0" }}>
-                {money(payments.reduce((s, p) => s + Number(p.amount), 0))}
-              </h2>
-            </div>
-
-            <div style={{
-              background: "#fff7ed",
-              padding: 13,
-              borderRadius: 10,
-            }}>
-              <div>کۆی قەرزی ماوە</div>
-              <h2 style={{ margin: "5px 0" }}>
-                {money(debts.reduce((s, d) => s + getRemaining(d), 0))}
-              </h2>
-            </div>
-          </section>
-
-          <section style={cardStyle}>
-            <h3 style={{ marginTop: 0 }}>مێژووی قەرزەکان</h3>
-
-            {debtLoading ? (
-              <p>چاوەڕێ بکە...</p>
-            ) : debts.length === 0 ? (
-              <p style={{ color: "#64748b" }}>هێشتا هیچ قەرزێک تۆمار نەکراوە.</p>
-            ) : (
-              debts.map((debt) => {
-                const paid = getPaidAmount(debt.id);
-                const remaining = getRemaining(debt);
-                const debtPayments = payments.filter(
-                  (p) => p.debt_id === debt.id
-                );
-
-                return (
-                  <div
-                    key={debt.id}
+                {[
+                  ["today", "ئەمڕۆ"],
+                  ["7days", "٧ ڕۆژی ڕابردوو"],
+                  ["month", "ئەم مانگە"],
+                  ["custom", "ماوەی دیاریکراو"],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => choosePeriod(value)}
                     style={{
-                      borderBottom: "1px solid #e5e7eb",
-                      padding: "14px 0",
+                      ...styles.button,
+                      background: period === value ? GOLD : "#252525",
+                      color: period === value ? "#111" : GOLD,
                     }}
                   >
-                    <strong style={{ fontSize: 17 }}>
-                      {getSupplierName(debt.supplier_id)}
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {period === "custom" && (
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 9,
+                  marginBottom: 15,
+                }}>
+                  <div>
+                    <label style={styles.label}>لە بەرواری</label>
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      style={styles.input}
+                    />
+                  </div>
+                  <div>
+                    <label style={styles.label}>تا بەرواری</label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      style={styles.input}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {startDate > endDate && (
+                <p style={{ color: "#ff8888" }}>
+                  بەرواری دەستپێک نابێت لە بەرواری کۆتایی دواتر بێت.
+                </p>
+              )}
+
+              {summaryCard("کۆی فرۆش", sales, "#80d99a")}
+              {summaryCard("کۆی خەرجی", expenses, "#ffad70")}
+              {summaryCard("جیاوازی فرۆش و خەرجی", difference, GOLD)}
+
+              <p style={styles.muted}>
+                ئەم ژمارانە تەنها لەسەر بنەمای ئەو تۆمارانەن کە داخڵت کردوون؛
+                جیاوازییەکە قازانجی ڕاستەقینە نییە.
+              </p>
+            </section>
+
+            <section style={styles.card}>
+              <h3 style={styles.heading}>📅 کۆی ڕۆژانە</h3>
+
+              {dailyTotals.length === 0 ? (
+                <p style={styles.muted}>هیچ تۆمارێک لەم ماوەیەدا نییە.</p>
+              ) : (
+                dailyTotals.map((day) => (
+                  <div
+                    key={day.date}
+                    style={{
+                      borderBottom: "1px solid #393329",
+                      padding: "12px 0",
+                    }}
+                  >
+                    <strong style={{ color: GOLD }}>{day.date}</strong>
+                    <p style={{ color: "#80d99a" }}>
+                      فرۆش: {money(day.sales)}
+                    </p>
+                    <p style={{ color: "#ffad70" }}>
+                      خەرجی: {money(day.expenses)}
+                    </p>
+                    <p style={{ color: GOLD }}>
+                      جیاوازی: {money(day.sales - day.expenses)}
+                    </p>
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section style={styles.card}>
+              <h3 style={styles.heading}>📋 مێژووی تۆمارەکان</h3>
+
+              {loading ? (
+                <p style={styles.muted}>چاوەڕێ بکە...</p>
+              ) : entries.length === 0 ? (
+                <p style={styles.muted}>هێشتا هیچ تۆمارێک نییە.</p>
+              ) : (
+                entries.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      borderBottom: "1px solid #393329",
+                      padding: "13px 0",
+                    }}
+                  >
+                    <strong style={{
+                      color: item.entry_type === "sale" ? "#80d99a" : "#ffad70",
+                    }}>
+                      {item.entry_type === "sale" ? "فرۆش" : "خەرجی"}
                     </strong>
 
-                    <p style={{ fontSize: 13, color: "#64748b" }}>
-                      بەرواری قەرز: {debt.debt_date}
-                    </p>
+                    <h3 style={{ color: GOLD, margin: "7px 0" }}>
+                      {money(item.amount)}
+                    </h3>
 
-                    <p style={{ margin: "6px 0", color: "#1d4ed8" }}>
-                      قەرزی سەرەتایی: {money(debt.amount)}
-                    </p>
+                    <div style={styles.muted}>{item.entry_date}</div>
 
-                    <p style={{ margin: "6px 0", color: "#166534" }}>
-                      پارەی دراو: {money(paid)}
-                    </p>
+                    {item.notes && (
+                      <p style={{ color: "#ddd" }}>{item.notes}</p>
+                    )}
 
                     <div style={{
-                      background: remaining > 0 ? "#fff7ed" : "#f0fdf4",
-                      padding: 10,
-                      borderRadius: 8,
-                      marginTop: 8,
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 8,
+                      marginTop: 10,
                     }}>
-                      <strong>
-                        {remaining > 0 ? "قەرزی ماوە: " : "قەرز تەواو دراوە: "}
-                        {money(remaining)}
-                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => editEntry(item)}
+                        style={styles.button}
+                      >
+                        ✏️ دەستکاری
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteEntry(item.id)}
+                        style={{
+                          ...styles.button,
+                          color: "#ff9999",
+                          borderColor: "#773737",
+                        }}
+                      >
+                        سڕینەوە
+                      </button>
                     </div>
-
-                    {debt.notes && (
-                      <p style={{ fontSize: 13 }}>{debt.notes}</p>
-                    )}
-
-                    {debt.receipt_path && (
-                      <button
-                        type="button"
-                        onClick={() => viewReceipt(debt.receipt_path)}
-                        style={{
-                          ...buttonStyle,
-                          background: "#dbeafe",
-                          color: "#1d4ed8",
-                          marginTop: 9,
-                          width: "100%",
-                        }}
-                      >
-                        بینینی وێنەی بەڵگە
-                      </button>
-                    )}
-
-                    {remaining > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDebt(debt);
-                          setPaymentAmount("");
-                          setPaymentDate(today);
-                          setPaymentNotes("");
-                        }}
-                        style={{
-                          ...greenButton,
-                          width: "100%",
-                          marginTop: 9,
-                        }}
-                      >
-                        تۆمارکردنی پارەدان
-                      </button>
-                    )}
-
-                    {debtPayments.length > 0 && (
-                      <details style={{ marginTop: 12 }}>
-                        <summary style={{
-                          cursor: "pointer",
-                          fontWeight: "bold",
-                        }}>
-                          مێژووی پارەدان ({debtPayments.length})
-                        </summary>
-
-                        {debtPayments.map((payment) => (
-                          <div
-                            key={payment.id}
-                            style={{
-                              background: "#f8fafc",
-                              padding: 10,
-                              borderRadius: 8,
-                              marginTop: 8,
-                            }}
-                          >
-                            <strong style={{ color: "#166534" }}>
-                              {money(payment.amount)}
-                            </strong>
-                            <div style={{ fontSize: 12, color: "#64748b" }}>
-                              بەروار: {payment.payment_date}
-                            </div>
-                            {payment.notes && (
-                              <p style={{ fontSize: 13, marginBottom: 0 }}>
-                                {payment.notes}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </details>
-                    )}
                   </div>
-                );
-              })
-            )}
-          </section>
+                ))
+              )}
+            </section>
 
-          <button
-            type="button"
-            onClick={loadDebts}
-            style={{
-              ...greenButton,
-              width: "100%",
-              marginBottom: 25,
-            }}
-          >
-            نوێکردنەوەی زانیارییەکان
-          </button>
-        </>
-      )}
+            <button
+              type="button"
+              onClick={loadEntries}
+              style={styles.primary}
+            >
+              نوێکردنەوەی زانیارییەکان
+            </button>
+          </>
+        )}
 
-      {selectedDebt && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          background: "#00000088",
-          zIndex: 1000,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 15,
-        }}>
-          <section style={{
-            background: "white",
-            borderRadius: 14,
-            padding: 18,
-            width: "100%",
-            maxWidth: 450,
-            maxHeight: "90vh",
-            overflowY: "auto",
-          }}>
-            <h3 style={{ marginTop: 0 }}>تۆمارکردنی پارەدانی قەرز</h3>
+        {section === "debts" && (
+          <>
+            <section style={styles.card}>
+              <h3 style={styles.heading}>➕ تۆمارکردنی قەرزی نوێ</h3>
 
-            <p>
-              دابینکەر: <strong>{getSupplierName(selectedDebt.supplier_id)}</strong>
-            </p>
+              <form onSubmit={saveDebt}>
+                <label style={styles.label}>کۆمپانیا / دابینکەر</label>
+                <select
+                  value={supplierId}
+                  onChange={(e) => setSupplierId(e.target.value)}
+                  required
+                  style={styles.input}
+                >
+                  <option value="">دابینکەر هەڵبژێرە</option>
+                  {suppliers.map((supplier) => (
+                    <option key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </option>
+                  ))}
+                </select>
 
-            <p style={{ color: "#c2410c" }}>
-              قەرزی ماوە: <strong>{money(getRemaining(selectedDebt))}</strong>
-            </p>
+                {suppliers.length === 0 && !debtLoading && (
+                  <p style={{ color: "#ff9999", fontSize: 13 }}>
+                    هیچ دابینکەرێک تۆمار نەکراوە. سەرەتا دابینکەر زیاد بکە.
+                  </p>
+                )}
 
-            <form onSubmit={savePayment}>
-              <label>بڕی پارەدان (دینار)</label>
-              <input
-                type="number"
-                min="1"
-                max={getRemaining(selectedDebt)}
-                step="any"
-                required
-                value={paymentAmount}
-                onChange={(e) => setPaymentAmount(e.target.value)}
-                style={inputStyle}
-              />
+                <label style={styles.label}>بڕی قەرز (دینار)</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  required
+                  value={debtAmount}
+                  onChange={(e) => setDebtAmount(e.target.value)}
+                  placeholder="بڕی قەرز بنووسە"
+                  style={styles.input}
+                />
 
-              <label style={{ display: "block", marginTop: 12 }}>
-                بەرواری پارەدان
-              </label>
-              <input
-                type="date"
-                required
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-                style={inputStyle}
-              />
+                <label style={styles.label}>بەرواری قەرز</label>
+                <input
+                  type="date"
+                  required
+                  value={debtDate}
+                  onChange={(e) => setDebtDate(e.target.value)}
+                  style={styles.input}
+                />
 
-              <label style={{ display: "block", marginTop: 12 }}>
-                تێبینی
-              </label>
-              <textarea
-                value={paymentNotes}
-                onChange={(e) => setPaymentNotes(e.target.value)}
-                rows={2}
-                placeholder="تێبینییەک بنووسە..."
-                style={inputStyle}
-              />
+                <label style={styles.label}>تێبینی</label>
+                <textarea
+                  value={debtNotes}
+                  onChange={(e) => setDebtNotes(e.target.value)}
+                  placeholder="ژمارەی پسووڵە یان وردەکاری..."
+                  rows={2}
+                  style={styles.input}
+                />
 
-              <button
-                type="submit"
-                disabled={paymentSaving}
-                style={{
-                  ...greenButton,
-                  width: "100%",
-                  marginTop: 14,
-                }}
-              >
-                {paymentSaving ? "چاوەڕێ بکە..." : "پاشەکەوتکردنی پارەدان"}
-              </button>
+                <label style={styles.label}>
+                  وێنەی پسووڵە یان بەڵگەی قەرز
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => setReceipt(e.target.files?.[0] || null)}
+                  style={styles.input}
+                />
 
-              <button
-                type="button"
-                onClick={() => setSelectedDebt(null)}
-                style={{
-                  ...buttonStyle,
-                  width: "100%",
-                  marginTop: 8,
-                  background: "#e5e7eb",
-                }}
-              >
-                داخستن
-              </button>
-            </form>
-          </section>
-        </div>
-      )}
+                {receipt && (
+                  <p style={{ color: "#80d99a", fontSize: 13 }}>
+                    وێنە هەڵبژێردرا: {receipt.name}
+                  </p>
+                )}
 
-      {receiptUrl && (
-        <div
-          onClick={() => setReceiptUrl("")}
-          style={{
+                <button
+                  type="submit"
+                  disabled={debtSaving || suppliers.length === 0}
+                  style={{
+                    ...styles.primary,
+                    opacity: debtSaving ? 0.6 : 1,
+                  }}
+                >
+                  {debtSaving ? "تکایە چاوەڕێ بکە..." : "تۆمارکردنی قەرز"}
+                </button>
+              </form>
+            </section>
+
+            <section style={styles.card}>
+              <h3 style={styles.heading}>📊 پوختەی قەرزەکان</h3>
+
+              {summaryCard(
+                "کۆی قەرزی سەرەتایی",
+                debts.reduce((s, d) => s + Number(d.amount), 0)
+              )}
+
+              {summaryCard(
+                "کۆی پارەی دراو",
+                payments.reduce((s, p) => s + Number(p.amount), 0),
+                "#80d99a"
+              )}
+
+              {summaryCard(
+                "کۆی قەرزی ماوە",
+                debts.reduce((s, d) => s + getRemaining(d), 0),
+                "#ffad70"
+              )}
+            </section>
+
+            <section style={styles.card}>
+              <h3 style={styles.heading}>📚 مێژووی قەرزەکان</h3>
+
+              {debtLoading ? (
+                <p style={styles.muted}>چاوەڕێ بکە...</p>
+              ) : debts.length === 0 ? (
+                <p style={styles.muted}>هێشتا هیچ قەرزێک تۆمار نەکراوە.</p>
+              ) : (
+                debts.map((debt) => {
+                  const paid = getPaidAmount(debt.id);
+                  const remaining = getRemaining(debt);
+                  const debtPayments = payments.filter(
+                    (p) => p.debt_id === debt.id
+                  );
+
+                  return (
+                    <div
+                      key={debt.id}
+                      style={{
+                        borderBottom: "1px solid #393329",
+                        padding: "15px 0",
+                      }}
+                    >
+                      <strong style={{ color: GOLD, fontSize: 17 }}>
+                        {getSupplierName(debt.supplier_id)}
+                      </strong>
+
+                      <p style={styles.muted}>
+                        بەرواری قەرز: {debt.debt_date}
+                      </p>
+
+                      <p style={{ color: "#a8c7ff" }}>
+                        قەرزی سەرەتایی: {money(debt.amount)}
+                      </p>
+
+                      <p style={{ color: "#80d99a" }}>
+                        پارەی دراو: {money(paid)}
+                      </p>
+
+                      <div style={{
+                        background: "#211d13",
+                        border: "1px solid #574827",
+                        padding: 12,
+                        borderRadius: 9,
+                        color: remaining > 0 ? "#ffad70" : "#80d99a",
+                      }}>
+                        <strong>
+                          {remaining > 0 ? "قەرزی ماوە: " : "قەرز تەواو دراوە: "}
+                          {money(remaining)}
+                        </strong>
+                      </div>
+
+                      {debt.notes && (
+                        <p style={{ color: "#ddd", fontSize: 13 }}>
+                          {debt.notes}
+                        </p>
+                      )}
+
+                      {debt.receipt_path && (
+                        <button
+                          type="button"
+                          onClick={() => viewReceipt(debt.receipt_path)}
+                          style={{
+                            ...styles.button,
+                            width: "100%",
+                            marginTop: 9,
+                          }}
+                        >
+                          بینینی وێنەی بەڵگە
+                        </button>
+                      )}
+
+                      {remaining > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedDebt(debt);
+                            setPaymentAmount("");
+                            setPaymentDate(today);
+                            setPaymentNotes("");
+                          }}
+                          style={styles.primary}
+                        >
+                          تۆمارکردنی پارەدان
+                        </button>
+                      )}
+
+                      {debtPayments.length > 0 && (
+                        <details style={{ marginTop: 12 }}>
+                          <summary style={{
+                            color: GOLD,
+                            cursor: "pointer",
+                            fontWeight: "bold",
+                          }}>
+                            مێژووی پارەدان ({debtPayments.length})
+                          </summary>
+
+                          {debtPayments.map((payment) => (
+                            <div
+                              key={payment.id}
+                              style={{
+                                background: "#211d13",
+                                padding: 11,
+                                borderRadius: 9,
+                                marginTop: 8,
+                              }}
+                            >
+                              <strong style={{ color: "#80d99a" }}>
+                                {money(payment.amount)}
+                              </strong>
+
+                              <div style={styles.muted}>
+                                بەروار: {payment.payment_date}
+                              </div>
+
+                              {payment.notes && (
+                                <p style={{ color: "#ddd", fontSize: 13 }}>
+                                  {payment.notes}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </details>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </section>
+
+            <button
+              type="button"
+              onClick={loadDebts}
+              style={styles.primary}
+            >
+              نوێکردنەوەی زانیارییەکان
+            </button>
+          </>
+        )}
+
+        {selectedDebt && (
+          <div style={{
             position: "fixed",
             inset: 0,
             background: "#000000dd",
-            zIndex: 1100,
+            zIndex: 1000,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             padding: 15,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 600 }}
-          >
-            <button
-              type="button"
-              onClick={() => setReceiptUrl("")}
-              style={{
-                ...buttonStyle,
-                background: "white",
-                marginBottom: 10,
-              }}
-            >
-              داخستن ✕
-            </button>
-            <img
-              src={receiptUrl}
-              alt="وێنەی بەڵگەی قەرز"
-              style={{
-                width: "100%",
-                maxHeight: "80vh",
-                objectFit: "contain",
-                background: "white",
-                borderRadius: 10,
-              }}
-            />
-          </div>
-        </div>
-      )}
+          }}>
+            <section style={{
+              ...styles.card,
+              width: "100%",
+              maxWidth: 450,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              margin: 0,
+            }}>
+              <h3 style={styles.heading}>تۆمارکردنی پارەدانی قەرز</h3>
 
-      {receiptLoading && (
-        <div style={{
-          position: "fixed",
-          bottom: 20,
-          left: 15,
-          right: 15,
-          background: "#14532d",
-          color: "white",
-          padding: 14,
-          borderRadius: 10,
-          textAlign: "center",
-          zIndex: 1200,
-        }}>
-          چاوەڕێ بکە، وێنەکە دەکرێتەوە...
-        </div>
-      )}
+              <p>
+                دابینکەر:{" "}
+                <strong style={{ color: GOLD }}>
+                  {getSupplierName(selectedDebt.supplier_id)}
+                </strong>
+              </p>
+
+              <p style={{ color: "#ffad70" }}>
+                قەرزی ماوە: {money(getRemaining(selectedDebt))}
+              </p>
+
+              <form onSubmit={savePayment}>
+                <label style={styles.label}>بڕی پارەدان (دینار)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max={getRemaining(selectedDebt)}
+                  step="any"
+                  required
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value)}
+                  style={styles.input}
+                />
+
+                <label style={styles.label}>بەرواری پارەدان</label>
+                <input
+                  type="date"
+                  required
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                  style={styles.input}
+                />
+
+                <label style={styles.label}>تێبینی</label>
+                <textarea
+                  value={paymentNotes}
+                  onChange={(e) => setPaymentNotes(e.target.value)}
+                  rows={2}
+                  placeholder="تێبینییەک بنووسە..."
+                  style={styles.input}
+                />
+
+                <button
+                  type="submit"
+                  disabled={paymentSaving}
+                  style={{
+                    ...styles.primary,
+                    opacity: paymentSaving ? 0.6 : 1,
+                  }}
+                >
+                  {paymentSaving ? "چاوەڕێ بکە..." : "پاشەکەوتکردنی پارەدان"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedDebt(null)}
+                  style={{ ...styles.button, width: "100%", marginTop: 8 }}
+                >
+                  داخستن
+                </button>
+              </form>
+            </section>
+          </div>
+        )}
+
+        {receiptUrl && (
+          <div
+            onClick={() => setReceiptUrl("")}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "#000000ee",
+              zIndex: 1100,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 15,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{ width: "100%", maxWidth: 600 }}
+            >
+              <button
+                type="button"
+                onClick={() => setReceiptUrl("")}
+                style={{ ...styles.button, marginBottom: 10 }}
+              >
+                داخستن ✕
+              </button>
+
+              <img
+                src={receiptUrl}
+                alt="وێنەی بەڵگەی قەرز"
+                style={{
+                  width: "100%",
+                  maxHeight: "80vh",
+                  objectFit: "contain",
+                  background: "white",
+                  borderRadius: 10,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {receiptLoading && (
+          <div style={{
+            position: "fixed",
+            bottom: 20,
+            left: 15,
+            right: 15,
+            background: "#211b0d",
+            border: "1px solid #806b32",
+            color: GOLD,
+            padding: 14,
+            borderRadius: 10,
+            textAlign: "center",
+            zIndex: 1200,
+          }}>
+            چاوەڕێ بکە، وێنەکە دەکرێتەوە...
+          </div>
+        )}
+
+      </div>
     </main>
   );
 }
