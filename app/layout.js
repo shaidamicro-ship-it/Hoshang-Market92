@@ -4,9 +4,9 @@ export const metadata = {
   description: "بەڕێوەبردنی هۆشەنگ مارکێت",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/icon.png",
-    apple: "/icon.png",
-    shortcut: "/icon.png",
+    icon: "/file_00000000103c91f4b25bf5ea22d4d1bc.png",
+    apple: "/file_00000000103c91f4b25bf5ea22d4d1bc.png",
+    shortcut: "/file_00000000103c91f4b25bf5ea22d4d1bc.png",
   },
 };
 
