@@ -1,7 +1,4 @@
 
-
-import { NextResponse } from "next/server";
-
 export default function manifest() {
   return {
     name: "هۆشەنگ مارکێت",
@@ -13,9 +10,10 @@ export default function manifest() {
     theme_color: "#145a3a",
     icons: [
       {
-        src: "/file_000000001d9c821098303e92194f0c27.png",
+        src: "/icon.png",
         sizes: "1024x1024",
-        type: "image/png"
+        type: "image/png",
+        purpose: "any"
       }
     ]
   };
