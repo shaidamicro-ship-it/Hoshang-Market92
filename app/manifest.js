@@ -10,7 +10,7 @@ export default function manifest() {
     theme_color: "#145a3a",
     icons: [
       {
-        src: "/icon.png",
+        src: "/file_00000000103c91f4b25bf5ea22d4d1bc.png",
         sizes: "1024x1024",
         type: "image/png",
         purpose: "any"
