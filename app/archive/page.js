@@ -24,10 +24,26 @@ const categories = [
 
 function formatSize(bytes) {
   if (!bytes) return "0 KB";
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function isImage(file) {
+  return (
+    file.mime_type?.startsWith("image/") &&
+    file.mime_type !== "image/svg+xml"
+  );
+}
+
+function fileIcon(file) {
+  const type = file.mime_type || "";
+  const name = (file.file_name || "").toLowerCase();
+
+  if (type === "application/pdf" || name.endsWith(".pdf")) return "📕";
+  if (name.endsWith(".doc") || name.endsWith(".docx")) return "📘";
+  if (name.endsWith(".xls") || name.endsWith(".xlsx")) return "📗";
+  if (name.endsWith(".zip") || name.endsWith(".rar")) return "🗜️";
+  return "📄";
 }
 
 export default function ArchivePage() {
@@ -46,7 +62,11 @@ export default function ArchivePage() {
   );
   const [selectedFile, setSelectedFile] = useState(null);
   const [sharingId, setSharingId] = useState(null);
-  const [openingId, setOpeningId] = useState(null);
+
+  const [thumbnails, setThumbnails] = useState({});
+  const [previewFile, setPreviewFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   async function loadFiles() {
     setLoading(true);
@@ -89,6 +109,44 @@ export default function ArchivePage() {
     };
   }, [router]);
 
+  // دروستکردنی وێنەی پێشبینین بە قەبارەی 70×70
+  useEffect(() => {
+    let active = true;
+
+    async function createThumbnails() {
+      const images = files.filter(isImage);
+      const results = {};
+
+      await Promise.all(
+        images.map(async (file) => {
+          const { data, error } = await supabase.storage
+            .from(BUCKET)
+            .createSignedUrl(file.file_path, 3600, {
+              transform: {
+                width: 140,
+                height: 140,
+                quality: 65,
+                resize: "cover",
+              },
+            });
+
+          if (!error && data?.signedUrl) {
+            results[file.id] = data.signedUrl;
+          }
+        })
+      );
+
+      if (active) setThumbnails(results);
+    }
+
+    if (files.length) createThumbnails();
+    else setThumbnails({});
+
+    return () => {
+      active = false;
+    };
+  }, [files]);
+
   // بارکردنی فایل
   async function uploadFile(e) {
     e.preventDefault();
@@ -114,7 +172,7 @@ export default function ArchivePage() {
     );
 
     if (used + selectedFile.size > TOTAL_LIMIT) {
-      alert("شوێنی ئەرشیف پڕ بووە. تکایە فایلە کۆنەکان بپشکنە.");
+      alert("شوێنی ئەرشیف پڕ بووە.");
       return;
     }
 
@@ -158,7 +216,7 @@ export default function ArchivePage() {
 
     if (insertError) {
       await supabase.storage.from(BUCKET).remove([filePath]);
-      alert("تۆمارکردنی زانیاری فایل سەرکەوتوو نەبوو: " + insertError.message);
+      alert("تۆمارکردنی فایل سەرکەوتوو نەبوو: " + insertError.message);
       setUploading(false);
       return;
     }
@@ -177,46 +235,49 @@ export default function ArchivePage() {
     alert("فایلەکە بە سەرکەوتوویی هەڵگیرا.");
   }
 
-  // کردنەوەی فایل بە وێنەی سووکتر
+  // کردنەوەی فایل لە ناو هەمان پەڕە
   async function openFile(file) {
-    setOpeningId(file.id);
+    setPreviewFile(file);
+    setPreviewUrl("");
+    setPreviewLoading(true);
 
-    const isImage =
-      file.mime_type?.startsWith("image/") &&
-      file.mime_type !== "image/svg+xml";
+    const isImg = isImage(file);
 
     let result;
 
-    if (isImage) {
+    if (isImg) {
       result = await supabase.storage
         .from(BUCKET)
-        .createSignedUrl(file.file_path, 60, {
+        .createSignedUrl(file.file_path, 3600, {
           transform: {
-            width: 1400,
-            quality: 75,
+            width: 1600,
+            quality: 85,
             resize: "contain",
           },
         });
     }
 
-    // ئەگەر گۆڕینی قەبارە بەردەست نەبوو، فایلە ئەسڵییەکە بکەرەوە
     if (!result || result.error) {
       result = await supabase.storage
         .from(BUCKET)
-        .createSignedUrl(file.file_path, 60);
+        .createSignedUrl(file.file_path, 3600);
     }
 
-    setOpeningId(null);
+    setPreviewLoading(false);
 
-    if (result.error) {
-      alert("نەتوانرا فایلەکە بکرێتەوە: " + result.error.message);
+    if (result.error || !result.data?.signedUrl) {
+      setPreviewFile(null);
+      alert(
+        "نەتوانرا فایلەکە بکرێتەوە. تکایە دڵنیابە لە مۆڵەتی بینینی فایلەکان.\n" +
+        (result.error?.message || "")
+      );
       return;
     }
 
-    window.open(result.data.signedUrl, "_blank", "noopener,noreferrer");
+    setPreviewUrl(result.data.signedUrl);
   }
 
-  // شەیرکردنی فایل بە لینکی ٧ ڕۆژە
+  // شەیرکردنی فایل
   async function shareFile(file) {
     setSharingId(file.id);
 
@@ -242,9 +303,9 @@ export default function ArchivePage() {
         });
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
-        alert("لینکی بەڵگەنامەکە کۆپی کرا. ئێستا دەتوانیت بینێریت.");
+        alert("لینکەکە کۆپی کرا.");
       } else {
-        window.prompt("ئەم لینکە کۆپی بکە و بینێرە:", shareUrl);
+        window.prompt("ئەم لینکە کۆپی بکە:", shareUrl);
       }
     } catch (err) {
       if (err.name !== "AbortError") {
@@ -287,9 +348,11 @@ export default function ArchivePage() {
   }
 
   const filteredFiles = files.filter((file) => {
+    const term = search.toLowerCase();
+
     const matchesSearch =
-      (file.title || "").toLowerCase().includes(search.toLowerCase()) ||
-      (file.file_name || "").toLowerCase().includes(search.toLowerCase());
+      (file.title || "").toLowerCase().includes(term) ||
+      (file.file_name || "").toLowerCase().includes(term);
 
     const matchesCategory =
       categoryFilter === "هەموو" || file.category === categoryFilter;
@@ -333,14 +396,7 @@ export default function ArchivePage() {
         <p style={{ color: "#ddd" }}>پاراستنی بەڵگەنامە و فایلەکان</p>
       </header>
 
-      <section
-        style={{
-          background: "white",
-          padding: "17px",
-          borderRadius: "16px",
-          marginBottom: "18px",
-        }}
-      >
+      <section style={sectionStyle}>
         <h3>شوێنی بەردەست</h3>
 
         <div
@@ -361,21 +417,12 @@ export default function ArchivePage() {
         </div>
 
         <p style={{ marginBottom: 0 }}>{formatSize(usedBytes)} لە 1 GB</p>
-
         <small style={{ color: "#718477" }}>
           ئەم ڕێژەیە بەپێی فایلە تۆمارکراوەکانی ئەرشیفە.
         </small>
       </section>
 
-      <form
-        onSubmit={uploadFile}
-        style={{
-          background: "white",
-          padding: "18px",
-          borderRadius: "16px",
-          marginBottom: "20px",
-        }}
-      >
+      <form onSubmit={uploadFile} style={sectionStyle}>
         <h3>➕ زیادکردنی بەڵگەنامە</h3>
 
         <label>ناوی بەڵگەنامە</label>
@@ -410,7 +457,7 @@ export default function ArchivePage() {
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="تێبینییەک بنووسە (ئارەزوومەندانە)"
+          placeholder="تێبینییەک بنووسە"
           style={{ ...inputStyle, minHeight: "75px" }}
         />
 
@@ -432,13 +479,7 @@ export default function ArchivePage() {
         </button>
       </form>
 
-      <section
-        style={{
-          background: "white",
-          padding: "16px",
-          borderRadius: "16px",
-        }}
-      >
+      <section style={sectionStyle}>
         <h3>📁 فایلە هەڵگیراوەکان ({files.length})</h3>
 
         <input
@@ -474,14 +515,67 @@ export default function ArchivePage() {
                 marginTop: "12px",
               }}
             >
-              <strong>📄 {file.title}</strong>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "11px",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => openFile(file)}
+                  title="کردنەوەی فایل"
+                  style={{
+                    width: "70px",
+                    height: "70px",
+                    minWidth: "70px",
+                    padding: 0,
+                    border: "1px solid #dce5dd",
+                    borderRadius: "9px",
+                    overflow: "hidden",
+                    background: "#f1f5f2",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "30px",
+                  }}
+                >
+                  {isImage(file) && thumbnails[file.id] ? (
+                    <img
+                      src={thumbnails[file.id]}
+                      alt={file.title}
+                      width="70"
+                      height="70"
+                      style={{
+                        width: "70px",
+                        height: "70px",
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    fileIcon(file)
+                  )}
+                </button>
 
-              <p style={{ margin: "7px 0", color: "#64776b" }}>
-                {file.category} • {formatSize(Number(file.file_size || 0))}
-              </p>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <strong style={{ display: "block", overflowWrap: "anywhere" }}>
+                    {file.title}
+                  </strong>
 
-              <small style={{ color: "#718477" }}>
-                {file.file_name} • {file.document_date || ""}
+                  <p style={{ margin: "6px 0", color: "#64776b", fontSize: "13px" }}>
+                    {file.category} • {formatSize(Number(file.file_size || 0))}
+                  </p>
+
+                  <small style={{ color: "#718477", overflowWrap: "anywhere" }}>
+                    {file.file_name}
+                  </small>
+                </div>
+              </div>
+
+              <small style={{ color: "#718477", display: "block", marginTop: "8px" }}>
+                بەروار: {file.document_date || ""}
               </small>
 
               {file.notes && (
@@ -499,12 +593,9 @@ export default function ArchivePage() {
                 <button
                   type="button"
                   onClick={() => openFile(file)}
-                  disabled={openingId === file.id}
                   style={actionStyle}
                 >
-                  {openingId === file.id
-                    ? "⏳ چاوەڕێ بکە..."
-                    : "👁️ بینین / داگرتن"}
+                  👁️ بینین / کردنەوە
                 </button>
 
                 <button
@@ -517,9 +608,7 @@ export default function ArchivePage() {
                     color: "#1d4ed8",
                   }}
                 >
-                  {sharingId === file.id
-                    ? "⏳ ئامادەکردن..."
-                    : "🔗 شەیرکردن"}
+                  {sharingId === file.id ? "⏳ ئامادەکردن..." : "🔗 شەیرکردن"}
                 </button>
 
                 <button
@@ -538,9 +627,133 @@ export default function ArchivePage() {
           ))
         )}
       </section>
+
+      {/* پەنجەرەی بینینی فایل */}
+      {previewFile && (
+        <div
+          onClick={() => {
+            setPreviewFile(null);
+            setPreviewUrl("");
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            background: "rgba(0,0,0,0.88)",
+            display: "flex",
+            flexDirection: "column",
+            padding: "12px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#111",
+              color: "white",
+              borderRadius: "12px",
+              padding: "12px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <strong style={{ overflowWrap: "anywhere" }}>
+              {previewFile.title}
+            </strong>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewFile(null);
+                setPreviewUrl("");
+              }}
+              style={{
+                background: "#dc2626",
+                color: "white",
+                border: 0,
+                borderRadius: "8px",
+                padding: "9px 14px",
+                fontSize: "17px",
+              }}
+            >
+              ✕ داخستن
+            </button>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              flex: 1,
+              minHeight: 0,
+              marginTop: "10px",
+              background: "#fff",
+              borderRadius: "10px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "auto",
+            }}
+          >
+            {previewLoading ? (
+              <p style={{ color: "#333" }}>⏳ تکایە چاوەڕێ بکە...</p>
+            ) : previewUrl ? (
+              isImage(previewFile) ? (
+                <img
+                  src={previewUrl}
+                  alt={previewFile.title}
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: "100%",
+                    objectFit: "contain",
+                  }}
+                />
+              ) : previewFile.mime_type === "application/pdf" ||
+                previewFile.file_name?.toLowerCase().endsWith(".pdf") ? (
+                <iframe
+                  src={previewUrl}
+                  title={previewFile.title}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    border: 0,
+                  }}
+                />
+              ) : (
+                <div style={{ textAlign: "center", padding: "25px", color: "#222" }}>
+                  <div style={{ fontSize: "55px" }}>{fileIcon(previewFile)}</div>
+                  <p>ئەم جۆرە فایلە لە ناو ئەپەکەدا پێشبینین ناکرێت.</p>
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-block",
+                      background: "#14532d",
+                      color: "white",
+                      padding: "12px 22px",
+                      borderRadius: "9px",
+                      textDecoration: "none",
+                    }}
+                  >
+                    کردنەوە / داگرتنی فایل
+                  </a>
+                </div>
+              )
+            ) : null}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
+
+const sectionStyle = {
+  background: "white",
+  padding: "17px",
+  borderRadius: "16px",
+  marginBottom: "18px",
+};
 
 const inputStyle = {
   display: "block",
