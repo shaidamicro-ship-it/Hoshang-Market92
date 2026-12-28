@@ -7,12 +7,42 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
 const sections = [
-  { name: "کاڵاکان", icon: "🛒", desc: "بەڕێوەبردنی کاڵاکان", href: "/products" },
-  { name: "دابینکەران", icon: "🏢", desc: "زانیاری کۆمپانیاکان", href: "/suppliers" },
-  { name: "تێبینی", icon: "📝", desc: "تێبینی و بیرخستنەوەکان", href: "/notes" },
-  { name: "ژمێریاری", icon: "🧮", desc: "پارە و حسابات", href: "/accounting" },
-  { name: "ئەرشیف", icon: "🗂️", desc: "پاراستنی بەڵگەنامە و فایلەکان", href: "/archive" },
-  { name: "ڕێکخستنەکان", icon: "⚙️", desc: "ڕێکخستنی ئەپ و فرۆشگا", href: "/settings" },
+  {
+    name: "کاڵاکان",
+    icon: "🛒",
+    desc: "بەڕێوەبردنی کاڵاکان",
+    href: "/products",
+  },
+  {
+    name: "دابینکەران",
+    icon: "🏢",
+    desc: "زانیاری کۆمپانیاکان",
+    href: "/suppliers",
+  },
+  {
+    name: "تێبینی",
+    icon: "📝",
+    desc: "تێبینی و بیرخستنەوەکان",
+    href: "/notes",
+  },
+  {
+    name: "ژمێریاری",
+    icon: "🧮",
+    desc: "پارە و حسابات",
+    href: "/accounting",
+  },
+  {
+    name: "ئەرشیف",
+    icon: "🗂️",
+    desc: "پاراستنی بەڵگەنامە و فایلەکان",
+    href: "/archive",
+  },
+  {
+    name: "ڕێکخستنەکان",
+    icon: "⚙️",
+    desc: "ڕێکخستنی ئەپ و فرۆشگا",
+    href: "/settings",
+  },
 ];
 
 export default function Home() {
@@ -67,74 +97,149 @@ export default function Home() {
 
   if (checking) {
     return (
-      <main style={{
-        minHeight: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        direction: "rtl"
-      }}>
+      <main
+        dir="rtl"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          background: "#080808",
+          color: "#e5bd52",
+          fontFamily: "Arial, sans-serif",
+        }}
+      >
         تکایە چاوەڕێ بکە...
       </main>
     );
   }
 
   return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#f3f7f4",
-      padding: "18px",
-      direction: "rtl",
-      fontFamily: "Arial, sans-serif",
-      color: "#173b2b"
-    }}>
-      <header style={{
-        minHeight: "260px",
-        background: "#080808",
-        border: "2px solid #d4a72c",
-        borderRadius: "22px",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: "10px",
-        overflow: "hidden"
-      }}>
-        <img
-          src="/file_0000000009ac8210a6fc0b4a17b9c583.png"
-          alt="هۆشەنگ مارکێت"
+    <main
+      dir="rtl"
+      style={{
+        minHeight: "100vh",
+        background: "#101010",
+        padding: "18px",
+        fontFamily: "Arial, sans-serif",
+        color: "#f5f0df",
+      }}
+    >
+      <header
+        style={{
+          background: "linear-gradient(145deg, #080808, #1b1b1b)",
+          border: "2px solid #c9a33a",
+          borderRadius: "24px",
+          padding: "35px 15px",
+          textAlign: "center",
+          boxShadow: "0 8px 25px #00000070",
+        }}
+      >
+        <div
           style={{
-            width: "100%",
-            height: "auto",
-            objectFit: "contain",
-            borderRadius: "16px"
+            fontSize: "55px",
+            marginBottom: "12px",
+          }}
+        >
+          🛒
+        </div>
+
+        <h1
+          style={{
+            color: "#e5bd52",
+            fontSize: "30px",
+            margin: "8px 0",
+          }}
+        >
+          هۆشەنگ مارکێت
+        </h1>
+
+        <div
+          style={{
+            width: "90px",
+            height: "2px",
+            background: "#c9a33a",
+            margin: "15px auto",
           }}
         />
+
+        <p
+          style={{
+            color: "#d0c6a8",
+            fontSize: "15px",
+            margin: 0,
+          }}
+        >
+          سیستەمی بەڕێوەبردنی مارکێت
+        </p>
       </header>
 
-      <h2 style={{ marginTop: "28px" }}>بەخێربێیت 🌿</h2>
-      <p style={{ color: "#64776b" }}>بەشی دڵخوازت هەڵبژێرە</p>
+      <section style={{ marginTop: "28px" }}>
+        <h2
+          style={{
+            color: "#e5bd52",
+            fontSize: "23px",
+          }}
+        >
+          بەخێربێیت 🌿
+        </h2>
 
-      <section style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        gap: "14px"
-      }}>
-        {sections.map((item) => (
-          <Link key={item.name} href={item.href} style={{
-            background: "white",
-            border: "1px solid #e1eae3",
-            borderRadius: "18px",
-            padding: "25px 10px",
-            textAlign: "center",
-            textDecoration: "none",
-            color: "#173b2b",
-            boxShadow: "0 3px 12px #00000008"
-          }}>
-            <div style={{ fontSize: "34px" }}>{item.icon}</div>
-            <h3 style={{ margin: "12px 0 5px" }}>{item.name}</h3>
-            <small style={{ color: "#718477" }}>{item.desc}</small>
-          </Link>
-        ))}
+        <p style={{ color: "#aaa", marginBottom: "20px" }}>
+          بەشی دڵخوازت هەڵبژێرە
+        </p>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: "14px",
+          }}
+        >
+          {sections.map((item) => (
+            <Link
+              key={item.name}
+              href={item.href}
+              style={{
+                minHeight: "155px",
+                background: "linear-gradient(145deg, #202020, #151515)",
+                border: "1px solid #9e7c2b",
+                borderRadius: "19px",
+                padding: "20px 8px",
+                textAlign: "center",
+                textDecoration: "none",
+                color: "#f5f0df",
+                boxShadow: "0 5px 15px #00000050",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <div style={{ fontSize: "39px" }}>
+                {item.icon}
+              </div>
+
+              <h3
+                style={{
+                  color: "#e5bd52",
+                  fontSize: "19px",
+                  margin: "13px 0 8px",
+                }}
+              >
+                {item.name}
+              </h3>
+
+              <small
+                style={{
+                  color: "#b9b3a2",
+                  fontSize: "12px",
+                }}
+              >
+                {item.desc}
+              </small>
+            </Link>
+          ))}
+        </div>
       </section>
 
       <button
@@ -143,26 +248,29 @@ export default function Home() {
         style={{
           width: "100%",
           marginTop: "28px",
-          padding: "15px",
-          border: "none",
+          padding: "16px",
+          border: "1px solid #a83a32",
           borderRadius: "14px",
-          background: "#a83232",
-          color: "white",
+          background: "#351714",
+          color: "#ffd6d2",
           fontSize: "16px",
           fontWeight: "bold",
-          cursor: loggingOut ? "wait" : "pointer",
-          opacity: loggingOut ? 0.7 : 1
+          cursor: "pointer",
+          opacity: loggingOut ? 0.6 : 1,
         }}
       >
         {loggingOut ? "چاوەڕێ بکە..." : "🚪 چوونەدەرەوە"}
       </button>
 
-      <footer style={{
-        textAlign: "center",
-        marginTop: "35px",
-        color: "#829187",
-        fontSize: "13px"
-      }}>
+      <footer
+        style={{
+          textAlign: "center",
+          marginTop: "35px",
+          paddingBottom: "15px",
+          color: "#a58b4a",
+          fontSize: "13px",
+        }}
+      >
         هۆشەنگ مارکێت © 2026
       </footer>
     </main>
