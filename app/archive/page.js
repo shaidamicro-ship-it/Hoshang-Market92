@@ -1,1 +1,473 @@
-hgg
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { supabase } from "../../lib/supabase";
+
+const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
+const BUCKET = "market-archive";
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const TOTAL_LIMIT = 1024 * 1024 * 1024;
+
+const categories = [
+  "گشتی",
+  "پسولەی کڕین",
+  "پسولەی فرۆشتن",
+  "بەڵگەی دابینکەران",
+  "وەسڵ و پسوولە",
+  "گرێبەست",
+  "بەڵگەنامەی تر",
+];
+
+function formatSize(bytes) {
+  if (!bytes) return "0 KB";
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export default function ArchivePage() {
+  const router = useRouter();
+
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("هەموو");
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("گشتی");
+  const [notes, setNotes] = useState("");
+  const [documentDate, setDocumentDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  async function loadFiles() {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from("archive_files")
+      .select("*")
+      .eq("store_id", STORE_ID)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      alert("نەتوانرا فایلەکان بخوێندرێنەوە: " + error.message);
+    } else {
+      setFiles(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    let active = true;
+
+    async function start() {
+      const { data } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (!data.session) {
+        router.replace("/login");
+        return;
+      }
+
+      await loadFiles();
+    }
+
+    start();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function uploadFile(e) {
+    e.preventDefault();
+
+    if (!selectedFile) {
+      alert("تکایە فایلێک هەڵبژێرە.");
+      return;
+    }
+
+    if (!title.trim()) {
+      alert("ناوی بەڵگەنامە بنووسە.");
+      return;
+    }
+
+    if (selectedFile.size > MAX_FILE_SIZE) {
+      alert("قەبارەی فایل نابێت لە 10 MB زیاتر بێت.");
+      return;
+    }
+
+    const used = files.reduce(
+      (sum, file) => sum + Number(file.file_size || 0),
+      0
+    );
+
+    if (used + selectedFile.size > TOTAL_LIMIT) {
+      alert("شوێنی ئەرشیف پڕ بووە. تکایە فایلە کۆنەکان بپشکنە.");
+      return;
+    }
+
+    setUploading(true);
+
+    const safeName = selectedFile.name
+      .replace(/[^\w.\-]+/g, "_")
+      .slice(-120);
+
+    const filePath =
+      `${STORE_ID}/${Date.now()}_${safeName}`;
+
+    const { data: userData } = await supabase.auth.getUser();
+
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET)
+      .upload(filePath, selectedFile, {
+        upsert: false,
+        contentType: selectedFile.type || "application/octet-stream",
+      });
+
+    if (uploadError) {
+      alert("بارکردنی فایل سەرکەوتوو نەبوو: " + uploadError.message);
+      setUploading(false);
+      return;
+    }
+
+    const { error: insertError } = await supabase
+      .from("archive_files")
+      .insert({
+        store_id: STORE_ID,
+        title: title.trim(),
+        category,
+        file_name: selectedFile.name,
+        file_path: filePath,
+        mime_type: selectedFile.type || null,
+        file_size: selectedFile.size,
+        document_date: documentDate,
+        notes: notes.trim() || null,
+        created_by: userData.user?.id || null,
+      });
+
+    if (insertError) {
+      await supabase.storage.from(BUCKET).remove([filePath]);
+      alert("تۆمارکردنی زانیاری فایل سەرکەوتوو نەبوو: " + insertError.message);
+      setUploading(false);
+      return;
+    }
+
+    setTitle("");
+    setNotes("");
+    setSelectedFile(null);
+    setCategory("گشتی");
+    setDocumentDate(new Date().toISOString().slice(0, 10));
+
+    const input = document.getElementById("archive-file-input");
+    if (input) input.value = "";
+
+    await loadFiles();
+    setUploading(false);
+    alert("فایلەکە بە سەرکەوتوویی هەڵگیرا.");
+  }
+
+  async function openFile(file) {
+    const { data, error } = await supabase.storage
+      .from(BUCKET)
+      .createSignedUrl(file.file_path, 60);
+
+    if (error) {
+      alert("نەتوانرا فایلەکە بکرێتەوە: " + error.message);
+      return;
+    }
+
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function deleteFile(file) {
+    const confirmed = window.confirm(
+      `دڵنیایت لە سڕینەوەی "${file.title}"؟`
+    );
+
+    if (!confirmed) return;
+
+    const { error: storageError } = await supabase.storage
+      .from(BUCKET)
+      .remove([file.file_path]);
+
+    if (storageError) {
+      alert("سڕینەوەی فایل سەرکەوتوو نەبوو: " + storageError.message);
+      return;
+    }
+
+    const { error: dbError } = await supabase
+      .from("archive_files")
+      .delete()
+      .eq("id", file.id)
+      .eq("store_id", STORE_ID);
+
+    if (dbError) {
+      alert("فایلەکە سڕایەوە، بەڵام تۆماری زانیارییەکە نەسڕایەوە: " + dbError.message);
+      await loadFiles();
+      return;
+    }
+
+    await loadFiles();
+    alert("فایلەکە سڕایەوە.");
+  }
+
+  const filteredFiles = files.filter((file) => {
+    const matchesSearch =
+      file.title.toLowerCase().includes(search.toLowerCase()) ||
+      file.file_name.toLowerCase().includes(search.toLowerCase());
+
+    const matchesCategory =
+      categoryFilter === "هەموو" || file.category === categoryFilter;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  const usedBytes = files.reduce(
+    (sum, file) => sum + Number(file.file_size || 0),
+    0
+  );
+
+  const usedPercent = Math.min(
+    100,
+    (usedBytes / TOTAL_LIMIT) * 100
+  );
+
+  return (
+    <main dir="rtl" style={{
+      minHeight: "100vh",
+      background: "#f3f7f4",
+      padding: "16px",
+      fontFamily: "Arial, sans-serif",
+      color: "#173b2b"
+    }}>
+      <header style={{
+        background: "#080808",
+        color: "#e5bd52",
+        border: "2px solid #d4a72c",
+        borderRadius: "18px",
+        padding: "20px",
+        marginBottom: "20px"
+      }}>
+        <Link href="/" style={{
+          color: "#e5bd52",
+          textDecoration: "none"
+        }}>
+          ← گەڕانەوە بۆ سەرەتا
+        </Link>
+
+        <h1 style={{ marginBottom: "5px" }}>🗂️ ئەرشیفی هۆشەنگ مارکێت</h1>
+        <p style={{ color: "#ddd" }}>پاراستنی بەڵگەنامە و فایلەکان</p>
+      </header>
+
+      <section style={{
+        background: "white",
+        padding: "17px",
+        borderRadius: "16px",
+        marginBottom: "18px"
+      }}>
+        <h3>شوێنی بەردەست</h3>
+        <div style={{
+          height: "12px",
+          background: "#e5e7eb",
+          borderRadius: "10px",
+          overflow: "hidden"
+        }}>
+          <div style={{
+            height: "100%",
+            width: `${usedPercent}%`,
+            background: usedPercent > 90 ? "#dc2626" : "#15803d"
+          }} />
+        </div>
+        <p style={{ marginBottom: 0 }}>
+          {formatSize(usedBytes)} لە 1 GB
+        </p>
+        <small style={{ color: "#718477" }}>
+          ئەم ڕێژەیە بەپێی فایلە تۆمارکراوەکانی ئەرشیفە.
+        </small>
+      </section>
+
+      <form onSubmit={uploadFile} style={{
+        background: "white",
+        padding: "18px",
+        borderRadius: "16px",
+        marginBottom: "20px"
+      }}>
+        <h3>➕ زیادکردنی بەڵگەنامە</h3>
+
+        <label>ناوی بەڵگەنامە</label>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="ناوی فایل بنووسە"
+          required
+          style={inputStyle}
+        />
+
+        <label>جۆری بەڵگەنامە</label>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          style={inputStyle}
+        >
+          {categories.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+
+        <label>بەروار</label>
+        <input
+          type="date"
+          value={documentDate}
+          onChange={(e) => setDocumentDate(e.target.value)}
+          style={inputStyle}
+        />
+
+        <label>تێبینی</label>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="تێبینییەک بنووسە (ئارەزوومەندانە)"
+          style={{ ...inputStyle, minHeight: "75px" }}
+        />
+
+        <label>فایل (PDF، وێنە، Word و فایلەکانی تر)</label>
+        <input
+          id="archive-file-input"
+          type="file"
+          onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+          required
+          style={inputStyle}
+        />
+
+        <small style={{ color: "#718477" }}>
+          زۆرترین قەبارەی هەر فایلێک: 10 MB
+        </small>
+
+        <button type="submit" disabled={uploading} style={{
+          width: "100%",
+          padding: "15px",
+          marginTop: "15px",
+          background: "#14532d",
+          color: "white",
+          border: "none",
+          borderRadius: "12px",
+          fontSize: "16px",
+          fontWeight: "bold",
+          opacity: uploading ? 0.6 : 1
+        }}>
+          {uploading ? "تکایە چاوەڕێ بکە..." : "📤 بارکردنی فایل"}
+        </button>
+      </form>
+
+      <section style={{
+        background: "white",
+        padding: "16px",
+        borderRadius: "16px"
+      }}>
+        <h3>📁 فایلە هەڵگیراوەکان ({files.length})</h3>
+
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="گەڕان بە ناوی فایل..."
+          style={inputStyle}
+        />
+
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          style={inputStyle}
+        >
+          <option>هەموو</option>
+          {categories.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+
+        {loading ? (
+          <p>چاوەڕێ بکە...</p>
+        ) : filteredFiles.length === 0 ? (
+          <p style={{ color: "#718477" }}>هیچ فایلێک نەدۆزرایەوە.</p>
+        ) : (
+          filteredFiles.map((file) => (
+            <article key={file.id} style={{
+              border: "1px solid #e1eae3",
+              borderRadius: "13px",
+              padding: "13px",
+              marginTop: "12px"
+            }}>
+              <strong>📄 {file.title}</strong>
+              <p style={{ margin: "7px 0", color: "#64776b" }}>
+                {file.category} • {formatSize(Number(file.file_size || 0))}
+              </p>
+              <small style={{ color: "#718477" }}>
+                {file.file_name} • {file.document_date || ""}
+              </small>
+
+              {file.notes && (
+                <p style={{ fontSize: "14px" }}>{file.notes}</p>
+              )}
+
+              <div style={{
+                display: "flex",
+                gap: "8px",
+                marginTop: "12px"
+              }}>
+                <button
+                  type="button"
+                  onClick={() => openFile(file)}
+                  style={actionStyle}
+                >
+                  👁️ بینین / داگرتن
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => deleteFile(file)}
+                  style={{
+                    ...actionStyle,
+                    background: "#fee2e2",
+                    color: "#991b1b"
+                  }}
+                >
+                  🗑️ سڕینەوە
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+    </main>
+  );
+}
+
+const inputStyle = {
+  display: "block",
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "13px",
+  margin: "8px 0 15px",
+  border: "1px solid #d1ddd4",
+  borderRadius: "10px",
+  background: "white",
+  fontSize: "15px"
+};
+
+const actionStyle = {
+  flex: 1,
+  padding: "11px 5px",
+  border: "none",
+  borderRadius: "9px",
+  background: "#dcfce7",
+  color: "#166534",
+  fontWeight: "bold",
+  cursor: "pointer"
+};
