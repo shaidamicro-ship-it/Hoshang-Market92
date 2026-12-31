@@ -9,11 +9,7 @@ body {
   padding: 0;
   min-height: 100%;
   font-family: Arial, sans-serif;
-}
-
-body {
-  background: #f3f7f4;
-  color: #173b2b;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 button,
@@ -27,15 +23,80 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-:root {
+/* Light theme */
+:root,
+html.light {
   color-scheme: light;
+  --bg: #f3f7f4;
+  --surface: #ffffff;
+  --surface-secondary: #edf3ef;
+  --text: #173b2b;
+  --muted: #64756b;
+  --border: #dce7df;
+  --input-bg: #ffffff;
+  --button-bg: #145a3a;
+  --button-text: #ffffff;
 }
 
+html {
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Dark theme */
 html.dark {
   color-scheme: dark;
+  --bg: #121816;
+  --surface: #1c2722;
+  --surface-secondary: #26332c;
+  --text: #e5eee8;
+  --muted: #a6b5aa;
+  --border: #39483f;
+  --input-bg: #202c26;
+  --button-bg: #28764f;
+  --button-text: #ffffff;
 }
 
 html.dark body {
-  background: #121816;
-  color: #e5eee8;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Common elements */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background: var(--input-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--muted);
+}
+
+html.dark button {
+  color: inherit;
+}
+
+html.dark a {
+  color: #8bc9a5;
+}
+
+html.dark hr {
+  border-color: var(--border);
+}
+
+html.dark table {
+  color: var(--text);
+}
+
+html.dark th,
+html.dark td {
+  border-color: var(--border);
 }
