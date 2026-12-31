@@ -7,93 +7,6 @@ import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 
-const gold = "#d4af37";
-const muted = "#a1a1aa";
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "#090909",
-    color: "#f5f5f5",
-    padding: "20px 14px 45px",
-    fontFamily: "Arial, sans-serif",
-  },
-  container: {
-    maxWidth: "760px",
-    margin: "auto",
-  },
-  back: {
-    color: gold,
-    textDecoration: "none",
-    fontWeight: "bold",
-    display: "inline-block",
-    marginBottom: "22px",
-  },
-  heading: {
-    color: gold,
-    fontSize: "25px",
-    margin: "5px 0 8px",
-  },
-  subtitle: {
-    color: muted,
-    fontSize: "14px",
-    marginBottom: "22px",
-  },
-  panel: {
-    background: "#151515",
-    border: "1px solid #34302a",
-    borderRadius: "16px",
-    padding: "18px",
-    marginTop: "16px",
-    boxShadow: "0 5px 20px #00000050",
-  },
-  label: {
-    display: "block",
-    color: gold,
-    fontWeight: "bold",
-    margin: "15px 0 8px",
-    fontSize: "14px",
-  },
-  input: {
-    width: "100%",
-    padding: "13px",
-    borderRadius: "10px",
-    border: "1px solid #49412e",
-    background: "#090909",
-    color: "#ffffff",
-    fontSize: "16px",
-    boxSizing: "border-box",
-    outline: "none",
-  },
-  primary: {
-    width: "100%",
-    padding: "14px",
-    marginTop: "15px",
-    background: gold,
-    color: "#111111",
-    border: "none",
-    borderRadius: "10px",
-    fontSize: "16px",
-    fontWeight: "bold",
-    cursor: "pointer",
-  },
-  secondary: {
-    padding: "10px 14px",
-    border: "1px solid #51462b",
-    borderRadius: "9px",
-    background: "#252017",
-    color: gold,
-    fontWeight: "bold",
-    cursor: "pointer",
-  },
-  sectionTitle: {
-    color: gold,
-    fontSize: "19px",
-    marginTop: "28px",
-    marginBottom: "14px",
-  },
-};
-
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding)
@@ -120,6 +33,13 @@ export default function NotesPage() {
   const [now, setNow] = useState(Date.now());
   const [pushLoading, setPushLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [theme, setTheme] = useState("light");
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("hoshang-theme") || "light";
+    setTheme(savedTheme);
+    document.documentElement.classList.toggle("dark", savedTheme === "dark");
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -203,20 +123,16 @@ export default function NotesPage() {
         );
       }
 
-      const publicKey =
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
       if (!publicKey) {
         throw new Error("VAPID Public Key نەدۆزرایەوە.");
       }
 
-      const permission =
-        await Notification.requestPermission();
+      const permission = await Notification.requestPermission();
 
       if (permission !== "granted") {
-        throw new Error(
-          "ڕێگەپێدانی ئاگادارکردنەوە نەدرا."
-        );
+        throw new Error("ڕێگەپێدانی ئاگادارکردنەوە نەدرا.");
       }
 
       const registration =
@@ -228,12 +144,10 @@ export default function NotesPage() {
         await registration.pushManager.getSubscription();
 
       if (!subscription) {
-        subscription =
-          await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey:
-              urlBase64ToUint8Array(publicKey),
-          });
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
       }
 
       const { error } = await supabase
@@ -249,13 +163,10 @@ export default function NotesPage() {
         throw error;
       }
 
-      setMessage(
-        "ئاگادارکردنەوەی مۆبایل چالاک کرا. 🔔"
-      );
+      setMessage("ئاگادارکردنەوەی مۆبایل چالاک کرا. 🔔");
     } catch (error) {
       setMessage(
-        "هەڵە لە چالاککردنی ئاگادارکردنەوە: " +
-          error.message
+        "هەڵە لە چالاککردنی ئاگادارکردنەوە: " + error.message
       );
     } finally {
       setPushLoading(false);
@@ -268,13 +179,8 @@ export default function NotesPage() {
       return;
     }
 
-    if (
-      reminder &&
-      new Date(reminder).getTime() < Date.now()
-    ) {
-      setMessage(
-        "کاتی بیرخستنەوە نابێت لە ڕابردوودا بێت."
-      );
+    if (reminder && new Date(reminder).getTime() < Date.now()) {
+      setMessage("کاتی بیرخستنەوە نابێت لە ڕابردوودا بێت.");
       return;
     }
 
@@ -298,12 +204,7 @@ export default function NotesPage() {
             .eq("store_id", STORE_ID)
         : await supabase
             .from("notes")
-            .insert([
-              {
-                ...values,
-                store_id: STORE_ID,
-              },
-            ]);
+            .insert([{ ...values, store_id: STORE_ID }]);
 
       if (result.error) {
         setMessage("هەڵە: " + result.error.message);
@@ -312,7 +213,6 @@ export default function NotesPage() {
 
       resetForm();
       setMessage("تێبینییەکە پاشەکەوت کرا.");
-
       await loadNotes();
     } finally {
       setSaving(false);
@@ -338,9 +238,7 @@ export default function NotesPage() {
   }
 
   async function deleteNote(id) {
-    if (!confirm("دڵنیایت لە سڕینەوەی ئەم تێبینییە؟")) {
-      return;
-    }
+    if (!confirm("دڵنیایت لە سڕینەوەی ئەم تێبینییە؟")) return;
 
     const { error } = await supabase
       .from("notes")
@@ -353,12 +251,9 @@ export default function NotesPage() {
       return;
     }
 
-    if (editingId === id) {
-      resetForm();
-    }
+    if (editingId === id) resetForm();
 
     setMessage("تێبینییەکە سڕایەوە.");
-
     await loadNotes();
   }
 
@@ -383,6 +278,81 @@ export default function NotesPage() {
     await loadNotes();
   }
 
+  const dark = theme === "dark";
+
+  const c = {
+    page: dark ? "#121816" : "#f3f7f4",
+    panel: dark ? "#1c2722" : "#ffffff",
+    panelAlt: dark ? "#26332c" : "#edf3ef",
+    text: dark ? "#e5eee8" : "#173b2b",
+    muted: dark ? "#a6b5aa" : "#64756b",
+    gold: dark ? "#e5bd52" : "#9a741c",
+    border: dark ? "#39483f" : "#dce7df",
+    input: dark ? "#202c26" : "#ffffff",
+    button: dark ? "#26332c" : "#edf3ef",
+    buttonText: dark ? "#e5bd52" : "#145a3a",
+    warningBg: dark ? "#351c1c" : "#fff0ed",
+    warningBorder: dark ? "#9f3434" : "#e7b5ae",
+    warningText: dark ? "#ffaaaa" : "#a83229",
+    upcomingBg: dark ? "#302918" : "#fff8e5",
+    upcomingBorder: dark ? "#76602c" : "#e7d49a",
+    upcomingText: dark ? "#eee0b5" : "#725719",
+  };
+
+  const panel = {
+    background: c.panel,
+    border: `1px solid ${c.border}`,
+    borderRadius: "16px",
+    padding: "18px",
+    marginTop: "16px",
+    boxShadow: dark
+      ? "0 5px 20px #00000035"
+      : "0 5px 20px #173b2b0c",
+  };
+
+  const label = {
+    display: "block",
+    color: c.gold,
+    fontWeight: "bold",
+    margin: "15px 0 8px",
+    fontSize: "14px",
+  };
+
+  const inputStyle = {
+    width: "100%",
+    padding: "13px",
+    borderRadius: "10px",
+    border: `1px solid ${c.border}`,
+    background: c.input,
+    color: c.text,
+    fontSize: "16px",
+    boxSizing: "border-box",
+    outline: "none",
+  };
+
+  const primary = {
+    width: "100%",
+    padding: "14px",
+    marginTop: "15px",
+    background: dark ? "#28764f" : "#145a3a",
+    color: "#ffffff",
+    border: "none",
+    borderRadius: "10px",
+    fontSize: "16px",
+    fontWeight: "bold",
+    cursor: "pointer",
+  };
+
+  const secondary = {
+    padding: "10px 14px",
+    border: `1px solid ${c.border}`,
+    borderRadius: "9px",
+    background: c.button,
+    color: c.buttonText,
+    fontWeight: "bold",
+    cursor: "pointer",
+  };
+
   const overdueNotes = notes.filter(
     (note) =>
       note.reminder_at &&
@@ -402,10 +372,13 @@ export default function NotesPage() {
       <main
         dir="rtl"
         style={{
-          ...styles.page,
+          minHeight: "100vh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          background: c.page,
+          color: c.gold,
+          fontFamily: "Arial, sans-serif",
         }}
       >
         تکایە چاوەڕێ بکە...
@@ -414,36 +387,52 @@ export default function NotesPage() {
   }
 
   return (
-    <main dir="rtl" style={styles.page}>
-      <div style={styles.container}>
-        <a href="/" style={styles.back}>
+    <main
+      dir="rtl"
+      style={{
+        minHeight: "100vh",
+        background: c.page,
+        color: c.text,
+        padding: "20px 14px 45px",
+        fontFamily: "Arial, sans-serif",
+        transition: "background 0.25s ease, color 0.25s ease",
+      }}
+    >
+      <div style={{ maxWidth: "760px", margin: "auto" }}>
+        <a
+          href="/"
+          style={{
+            color: c.gold,
+            textDecoration: "none",
+            fontWeight: "bold",
+            display: "inline-block",
+            marginBottom: "22px",
+          }}
+        >
           ← گەڕانەوە بۆ سەرەتا
         </a>
 
         <header>
-          <h1 style={styles.heading}>
+          <h1 style={{ color: c.gold, fontSize: "25px", margin: "5px 0 8px" }}>
             📝 تێبینی و بیرخستنەوە
           </h1>
-          <p style={styles.subtitle}>
+          <p style={{ color: c.muted, fontSize: "14px", marginBottom: "22px" }}>
             بەڕێوەبردنی تێبینی و کاتە گرنگەکان
           </p>
         </header>
 
-        <section style={styles.panel}>
-          <h3 style={{ color: gold, marginTop: 0 }}>
+        <section style={panel}>
+          <h3 style={{ color: c.gold, marginTop: 0 }}>
             🔔 ئاگادارکردنەوەی مۆبایل
           </h3>
-          <p style={{ color: muted, fontSize: "13px" }}>
+          <p style={{ color: c.muted, fontSize: "13px" }}>
             بۆ وەرگرتنی بیرخستنەوەکان لە مۆبایل.
           </p>
 
           <button
             onClick={enableNotifications}
             disabled={pushLoading}
-            style={{
-              ...styles.primary,
-              opacity: pushLoading ? 0.6 : 1,
-            }}
+            style={{ ...primary, opacity: pushLoading ? 0.6 : 1 }}
           >
             {pushLoading
               ? "چاوەڕێ بکە..."
@@ -454,17 +443,17 @@ export default function NotesPage() {
         {overdueNotes.length > 0 && (
           <section
             style={{
-              ...styles.panel,
-              borderColor: "#9f3434",
-              background: "#251313",
+              ...panel,
+              borderColor: c.warningBorder,
+              background: c.warningBg,
             }}
           >
-            <h3 style={{ color: "#ff7777", marginTop: 0 }}>
+            <h3 style={{ color: c.warningText, marginTop: 0 }}>
               ⚠️ بیرخستنەوەی دواخراو ({overdueNotes.length})
             </h3>
 
             {overdueNotes.map((note) => (
-              <p key={note.id} style={{ color: "#ffcaca" }}>
+              <p key={note.id} style={{ color: c.warningText }}>
                 • {note.content}
               </p>
             ))}
@@ -474,23 +463,23 @@ export default function NotesPage() {
         {upcomingNotes.length > 0 && (
           <section
             style={{
-              ...styles.panel,
-              borderColor: "#76602c",
-              background: "#211d12",
+              ...panel,
+              borderColor: c.upcomingBorder,
+              background: c.upcomingBg,
             }}
           >
-            <h3 style={{ color: gold, marginTop: 0 }}>
+            <h3 style={{ color: c.upcomingText, marginTop: 0 }}>
               🔔 بیرخستنەوەکانی داهاتوو ({upcomingNotes.length})
             </h3>
 
             {upcomingNotes.slice(0, 5).map((note) => (
               <p
                 key={note.id}
-                style={{ color: "#eee0b5", fontSize: "14px" }}
+                style={{ color: c.upcomingText, fontSize: "14px" }}
               >
                 • {note.content}
                 <br />
-                <span style={{ color: muted, fontSize: "12px" }}>
+                <span style={{ color: c.muted, fontSize: "12px" }}>
                   {new Date(note.reminder_at).toLocaleString("ku-IQ")}
                 </span>
               </p>
@@ -498,16 +487,14 @@ export default function NotesPage() {
           </section>
         )}
 
-        <section style={styles.panel}>
-          <h3 style={{ color: gold, marginTop: 0 }}>
+        <section style={panel}>
+          <h3 style={{ color: c.gold, marginTop: 0 }}>
             {editingId
               ? "✏️ دەستکاریکردنی تێبینی"
               : "➕ زیادکردنی تێبینی نوێ"}
           </h3>
 
-          <label style={styles.label}>
-            ناوەڕۆکی تێبینی
-          </label>
+          <label style={label}>ناوەڕۆکی تێبینی</label>
 
           <textarea
             value={content}
@@ -515,13 +502,13 @@ export default function NotesPage() {
             placeholder="تێبینییەکەت لێرە بنووسە..."
             rows={5}
             style={{
-              ...styles.input,
+              ...inputStyle,
               resize: "vertical",
               lineHeight: 1.8,
             }}
           />
 
-          <label style={styles.label}>
+          <label style={label}>
             کاتی بیرخستنەوە (ئارەزوومەندانە)
           </label>
 
@@ -529,16 +516,13 @@ export default function NotesPage() {
             type="datetime-local"
             value={reminder}
             onChange={(e) => setReminder(e.target.value)}
-            style={styles.input}
+            style={inputStyle}
           />
 
           <button
             onClick={saveNote}
             disabled={saving}
-            style={{
-              ...styles.primary,
-              opacity: saving ? 0.6 : 1,
-            }}
+            style={{ ...primary, opacity: saving ? 0.6 : 1 }}
           >
             {saving
               ? "چاوەڕێ بکە..."
@@ -551,7 +535,7 @@ export default function NotesPage() {
             <button
               onClick={resetForm}
               style={{
-                ...styles.secondary,
+                ...secondary,
                 width: "100%",
                 marginTop: "9px",
               }}
@@ -564,12 +548,12 @@ export default function NotesPage() {
         {message && (
           <div
             style={{
-              background: "#211d12",
-              border: "1px solid #76602c",
+              background: c.panelAlt,
+              border: `1px solid ${c.border}`,
               padding: "13px",
               borderRadius: "10px",
               marginTop: "15px",
-              color: "#f4d77b",
+              color: c.text,
               overflowWrap: "anywhere",
               fontSize: "14px",
             }}
@@ -578,15 +562,22 @@ export default function NotesPage() {
           </div>
         )}
 
-        <h2 style={styles.sectionTitle}>
+        <h2
+          style={{
+            color: c.gold,
+            fontSize: "19px",
+            marginTop: "28px",
+            marginBottom: "14px",
+          }}
+        >
           📋 هەموو تێبینییەکان ({notes.length})
         </h2>
 
         {loading ? (
-          <p style={{ color: muted }}>چاوەڕێ بکە...</p>
+          <p style={{ color: c.muted }}>چاوەڕێ بکە...</p>
         ) : notes.length === 0 ? (
-          <section style={styles.panel}>
-            <p style={{ color: muted, textAlign: "center" }}>
+          <section style={panel}>
+            <p style={{ color: c.muted, textAlign: "center" }}>
               هێشتا هیچ تێبینییەک نییە.
             </p>
           </section>
@@ -601,12 +592,12 @@ export default function NotesPage() {
               <article
                 key={note.id}
                 style={{
-                  ...styles.panel,
+                  ...panel,
                   borderRight: note.is_completed
                     ? "5px solid #777777"
                     : overdue
                     ? "5px solid #dc4444"
-                    : `5px solid ${gold}`,
+                    : `5px solid ${c.gold}`,
                   opacity: note.is_completed ? 0.7 : 1,
                 }}
               >
@@ -617,9 +608,7 @@ export default function NotesPage() {
                     textDecoration: note.is_completed
                       ? "line-through"
                       : "none",
-                    color: note.is_completed
-                      ? muted
-                      : "#f5f5f5",
+                    color: note.is_completed ? c.muted : c.text,
                     overflowWrap: "anywhere",
                   }}
                 >
@@ -629,7 +618,7 @@ export default function NotesPage() {
                 {note.reminder_at && (
                   <p
                     style={{
-                      color: overdue ? "#ff7777" : gold,
+                      color: overdue ? c.warningText : c.gold,
                       fontSize: "13px",
                       fontWeight: "bold",
                     }}
@@ -651,19 +640,14 @@ export default function NotesPage() {
                 >
                   <button
                     onClick={() => toggleCompleted(note)}
-                    style={{
-                      ...styles.secondary,
-                      background: note.is_completed
-                        ? "#242424"
-                        : "#292313",
-                    }}
+                    style={secondary}
                   >
                     {note.is_completed ? "نەکراوە" : "✓ تەواو بوو"}
                   </button>
 
                   <button
                     onClick={() => editNote(note)}
-                    style={styles.secondary}
+                    style={secondary}
                   >
                     ✏️ دەستکاری
                   </button>
@@ -671,10 +655,10 @@ export default function NotesPage() {
                   <button
                     onClick={() => deleteNote(note.id)}
                     style={{
-                      ...styles.secondary,
-                      color: "#ff8585",
-                      borderColor: "#773737",
-                      background: "#281515",
+                      ...secondary,
+                      color: c.warningText,
+                      borderColor: c.warningBorder,
+                      background: c.warningBg,
                     }}
                   >
                     🗑 سڕینەوە
