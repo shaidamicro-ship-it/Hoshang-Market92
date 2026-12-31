@@ -7,7 +7,6 @@ import { supabase } from "../../lib/supabase";
 
 const STORE_ID = "bc78401e-0e94-44e9-b5d0-a8dd1642834e";
 const BUCKET = "supplier-debt-receipts";
-const GOLD = "#d4af37";
 
 function localDate(date = new Date()) {
   const y = date.getFullYear();
@@ -19,82 +18,53 @@ function localDate(date = new Date()) {
 const money = (value) =>
   Number(value || 0).toLocaleString("en-US") + " د.ع";
 
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "#090909",
-    color: "#f5f5f5",
-    padding: "18px 13px 40px",
-    direction: "rtl",
-    fontFamily: "Arial, sans-serif",
+const palettes = {
+  light: {
+    bg: "#f3f7f4",
+    surface: "#ffffff",
+    surfaceAlt: "#edf3ef",
+    text: "#173b2b",
+    muted: "#64756b",
+    border: "#dce7df",
+    input: "#ffffff",
+    gold: "#9a741c",
+    goldBg: "#f7f0dc",
+    goldBorder: "#dfd0a6",
+    green: "#168044",
+    orange: "#b85d20",
+    pink: "#a23e72",
+    blue: "#315d9b",
+    danger: "#b42323",
+    shadow: "0 4px 15px #173b2b12",
+    modal: "#000000bb",
   },
-  container: { maxWidth: 760, margin: "auto" },
-  header: {
-    background: "linear-gradient(135deg,#211b0d,#090909)",
-    border: "1px solid #806b32",
-    borderRadius: 17,
-    padding: 22,
-    marginBottom: 18,
-    boxShadow: "0 5px 22px #000",
+  dark: {
+    bg: "#121816",
+    surface: "#1c2722",
+    surfaceAlt: "#26332c",
+    text: "#e5eee8",
+    muted: "#a6b5aa",
+    border: "#39483f",
+    input: "#202c26",
+    gold: "#e5bd52",
+    goldBg: "#302a19",
+    goldBorder: "#67552d",
+    green: "#80d99a",
+    orange: "#ffad70",
+    pink: "#e6a8ca",
+    blue: "#a8c7ff",
+    danger: "#ff9999",
+    shadow: "0 4px 15px #00000033",
+    modal: "#000000dd",
   },
-  title: { color: GOLD, margin: "0 0 8px", fontSize: 23 },
-  subtitle: { color: "#b7aa83", margin: 0, fontSize: 13 },
-  card: {
-    background: "#151515",
-    border: "1px solid #383126",
-    borderRadius: 15,
-    padding: 17,
-    marginBottom: 14,
-    boxShadow: "0 4px 15px #00000055",
-  },
-  heading: { color: GOLD, fontSize: 18, marginTop: 0 },
-  label: {
-    display: "block",
-    color: "#dfc879",
-    fontWeight: "bold",
-    fontSize: 14,
-    marginTop: 14,
-    marginBottom: 7,
-  },
-  input: {
-    width: "100%",
-    padding: 13,
-    border: "1px solid #51462d",
-    borderRadius: 9,
-    fontSize: 16,
-    boxSizing: "border-box",
-    background: "#090909",
-    color: "white",
-    outline: "none",
-  },
-  button: {
-    border: "1px solid #66552d",
-    borderRadius: 9,
-    padding: "12px 15px",
-    fontSize: 14,
-    cursor: "pointer",
-    fontWeight: "bold",
-    background: "#272115",
-    color: GOLD,
-  },
-  primary: {
-    width: "100%",
-    background: GOLD,
-    color: "#111",
-    border: "none",
-    borderRadius: 10,
-    padding: 14,
-    fontSize: 16,
-    fontWeight: "bold",
-    cursor: "pointer",
-    marginTop: 15,
-  },
-  muted: { color: "#aaa", fontSize: 13 },
 };
 
 export default function AccountingPage() {
   const router = useRouter();
   const today = localDate();
+
+  const [theme, setTheme] = useState("light");
+  const c = palettes[theme];
 
   const [authChecking, setAuthChecking] = useState(true);
   const [section, setSection] = useState("menu");
@@ -133,6 +103,30 @@ export default function AccountingPage() {
 
   const [receiptUrl, setReceiptUrl] = useState("");
   const [receiptLoading, setReceiptLoading] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("hoshang-theme");
+    const current = saved === "dark" ? "dark" : "light";
+    setTheme(current);
+    document.documentElement.classList.toggle("dark", current === "dark");
+
+    const syncTheme = () => {
+      const next =
+        localStorage.getItem("hoshang-theme") === "dark"
+          ? "dark"
+          : "light";
+      setTheme(next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+    };
+
+    window.addEventListener("storage", syncTheme);
+    window.addEventListener("hoshang-theme-change", syncTheme);
+
+    return () => {
+      window.removeEventListener("storage", syncTheme);
+      window.removeEventListener("hoshang-theme-change", syncTheme);
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -533,10 +527,119 @@ export default function AccountingPage() {
     setReceiptLoading(false);
   }
 
+  const page = {
+    minHeight: "100vh",
+    background: c.bg,
+    color: c.text,
+    padding: "18px 13px 40px",
+    direction: "rtl",
+    fontFamily: "Arial, sans-serif",
+    transition: "background .2s, color .2s",
+  };
+
+  const container = {
+    maxWidth: 760,
+    margin: "auto",
+  };
+
+  const card = {
+    background: c.surface,
+    color: c.text,
+    border: `1px solid ${c.border}`,
+    borderRadius: 15,
+    padding: 17,
+    marginBottom: 14,
+    boxShadow: c.shadow,
+  };
+
+  const heading = {
+    color: c.gold,
+    fontSize: 18,
+    marginTop: 0,
+  };
+
+  const label = {
+    display: "block",
+    color: c.gold,
+    fontWeight: "bold",
+    fontSize: 14,
+    marginTop: 14,
+    marginBottom: 7,
+  };
+
+  const input = {
+    width: "100%",
+    padding: 13,
+    border: `1px solid ${c.border}`,
+    borderRadius: 9,
+    fontSize: 16,
+    boxSizing: "border-box",
+    background: c.input,
+    color: c.text,
+    outline: "none",
+  };
+
+  const button = {
+    border: `1px solid ${c.goldBorder}`,
+    borderRadius: 9,
+    padding: "12px 15px",
+    fontSize: 14,
+    cursor: "pointer",
+    fontWeight: "bold",
+    background: c.goldBg,
+    color: c.gold,
+  };
+
+  const primary = {
+    width: "100%",
+    background: c.gold,
+    color: theme === "dark" ? "#151515" : "#ffffff",
+    border: "none",
+    borderRadius: 10,
+    padding: 14,
+    fontSize: 16,
+    fontWeight: "bold",
+    cursor: "pointer",
+    marginTop: 15,
+  };
+
+  const muted = {
+    color: c.muted,
+    fontSize: 13,
+  };
+
+  const header = {
+    background: c.surfaceAlt,
+    border: `1px solid ${c.goldBorder}`,
+    borderRadius: 17,
+    padding: 22,
+    marginBottom: 18,
+    boxShadow: c.shadow,
+  };
+
+  const summaryCard = (labelText, value, color = c.gold) => (
+    <div
+      style={{
+        background: c.surfaceAlt,
+        border: `1px solid ${c.border}`,
+        padding: 15,
+        borderRadius: 12,
+        marginBottom: 10,
+      }}
+    >
+      <div style={{ color: c.muted, fontSize: 14 }}>
+        {labelText}
+      </div>
+      <h2 style={{ color, margin: "8px 0 0", fontSize: 21 }}>
+        {money(value)}
+      </h2>
+    </div>
+  );
+
   if (authChecking) {
     return (
       <main style={{
-        ...styles.page,
+        ...page,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -546,30 +649,38 @@ export default function AccountingPage() {
     );
   }
 
-  const summaryCard = (label, value, color = GOLD) => (
-    <div style={{
-      background: "#211d13",
-      border: "1px solid #574827",
-      padding: 15,
-      borderRadius: 12,
-      marginBottom: 10,
-    }}>
-      <div style={{ color: "#c7b77e", fontSize: 14 }}>{label}</div>
-      <h2 style={{ color, margin: "8px 0 0", fontSize: 21 }}>
-        {money(value)}
-      </h2>
-    </div>
-  );
-
   return (
-    <main dir="rtl" style={styles.page}>
-      <div style={styles.container}>
+    <main dir="rtl" style={page}>
+      <style>{`
+        * {
+          box-sizing: border-box;
+        }
+        input, select, textarea, button {
+          font-family: Arial, sans-serif;
+        }
+        input:focus, select:focus, textarea:focus {
+          border-color: ${c.gold} !important;
+          outline: 2px solid ${c.gold}22;
+        }
+        button:disabled {
+          cursor: not-allowed;
+          opacity: .6;
+        }
+        details summary {
+          padding: 5px 0;
+        }
+        option {
+          background: ${c.surface};
+          color: ${c.text};
+        }
+      `}</style>
 
+      <div style={container}>
         <a
           href="/"
           style={{
             display: "inline-block",
-            color: GOLD,
+            color: c.gold,
             textDecoration: "none",
             fontWeight: "bold",
             marginBottom: 15,
@@ -578,10 +689,12 @@ export default function AccountingPage() {
           ← گەڕانەوە بۆ سەرەتا
         </a>
 
-        <header style={styles.header}>
+        <header style={header}>
           <div style={{ fontSize: 28, marginBottom: 9 }}>💰</div>
-          <h1 style={styles.title}>ژمێریاری هۆشەنگ مارکێت</h1>
-          <p style={styles.subtitle}>
+          <h1 style={{ color: c.gold, margin: "0 0 8px", fontSize: 23 }}>
+            ژمێریاری هۆشەنگ مارکێت
+          </h1>
+          <p style={{ color: c.muted, margin: 0, fontSize: 13 }}>
             بەڕێوەبردنی ژمێریاری و قەرزەکان
           </p>
         </header>
@@ -594,7 +707,7 @@ export default function AccountingPage() {
               setDebtError("");
               setError("");
             }}
-            style={{ ...styles.button, width: "100%", marginBottom: 14 }}
+            style={{ ...button, width: "100%", marginBottom: 14 }}
           >
             ← گەڕانەوە بۆ بەشی ژمێریاری
           </button>
@@ -602,9 +715,9 @@ export default function AccountingPage() {
 
         {error && (
           <div style={{
-            ...styles.card,
-            color: "#ff9999",
-            borderColor: "#883b3b",
+            ...card,
+            color: c.danger,
+            borderColor: c.danger,
           }}>
             {error}
           </div>
@@ -612,9 +725,9 @@ export default function AccountingPage() {
 
         {debtError && (
           <div style={{
-            ...styles.card,
-            color: "#ff9999",
-            borderColor: "#883b3b",
+            ...card,
+            color: c.danger,
+            borderColor: c.danger,
           }}>
             {debtError}
           </div>
@@ -626,69 +739,67 @@ export default function AccountingPage() {
               type="button"
               onClick={() => setSection("finance")}
               style={{
-                ...styles.card,
+                ...card,
                 width: "100%",
                 textAlign: "right",
                 cursor: "pointer",
-                color: "white",
                 display: "block",
-                borderRight: `5px solid ${GOLD}`,
+                borderRight: `5px solid ${c.gold}`,
               }}
             >
               <div style={{ fontSize: 27, marginBottom: 10 }}>💵</div>
-              <strong style={{ color: GOLD, fontSize: 18 }}>
+              <strong style={{ color: c.gold, fontSize: 18 }}>
                 بەڕێوەبردنی فرۆش و خەرجییەکان
               </strong>
-              <p style={styles.muted}>
+              <p style={muted}>
                 تۆمارکردن، مێژوو و کۆی فرۆش و خەرجی
               </p>
-              <span style={{ color: GOLD }}>کردنەوە ←</span>
+              <span style={{ color: c.gold }}>کردنەوە ←</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSection("debts")}
               style={{
-                ...styles.card,
+                ...card,
                 width: "100%",
                 textAlign: "right",
                 cursor: "pointer",
-                color: "white",
                 display: "block",
-                borderRight: "5px solid #d18baf",
+                borderRight: `5px solid ${c.pink}`,
               }}
             >
               <div style={{ fontSize: 27, marginBottom: 10 }}>📒</div>
-              <strong style={{ color: "#e6a8ca", fontSize: 18 }}>
+              <strong style={{ color: c.pink, fontSize: 18 }}>
                 تۆماری قەرزی کۆمپانیا دابینکەرەکان
               </strong>
-              <p style={styles.muted}>
+              <p style={muted}>
                 قەرز، پارەدان، ماوەی قەرز و بەڵگەنامەکان
               </p>
-              <span style={{ color: "#e6a8ca" }}>کردنەوە ←</span>
+              <span style={{ color: c.pink }}>کردنەوە ←</span>
             </button>
           </>
         )}
 
         {section === "finance" && (
           <>
-            <section style={styles.card}>
-              <h3 style={styles.heading}>
+            <section style={card}>
+              <h3 style={heading}>
                 {editingId ? "✏️ دەستکاریکردنی تۆمار" : "➕ تۆمارکردنی نوێ"}
               </h3>
 
               <form onSubmit={saveEntry}>
-                <label style={styles.label}>جۆری تۆمار</label>
+                <label style={label}>جۆری تۆمار</label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value)}
-                  style={styles.input}
+                  style={input}
                 >
                   <option value="sale">فرۆش</option>
                   <option value="expense">خەرجی</option>
                 </select>
 
-                <label style={styles.label}>بڕی پارە (دینار)</label>
+                <label style={label}>بڕی پارە (دینار)</label>
                 <input
                   type="number"
                   min="1"
@@ -697,31 +808,31 @@ export default function AccountingPage() {
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="بڕی پارە بنووسە"
                   required
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>بەروار</label>
+                <label style={label}>بەروار</label>
                 <input
                   type="date"
                   value={entryDate}
                   onChange={(e) => setEntryDate(e.target.value)}
                   required
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>تێبینی (ئارەزوومەندانە)</label>
+                <label style={label}>تێبینی (ئارەزوومەندانە)</label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="تێبینییەک بنووسە..."
                   rows={3}
-                  style={{ ...styles.input, resize: "vertical" }}
+                  style={{ ...input, resize: "vertical" }}
                 />
 
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ ...styles.primary, opacity: saving ? 0.6 : 1 }}
+                  style={primary}
                 >
                   {saving
                     ? "چاوەڕێ بکە..."
@@ -734,7 +845,7 @@ export default function AccountingPage() {
                   <button
                     type="button"
                     onClick={resetForm}
-                    style={{ ...styles.button, width: "100%", marginTop: 8 }}
+                    style={{ ...button, width: "100%", marginTop: 8 }}
                   >
                     هەڵوەشاندنەوەی دەستکاری
                   </button>
@@ -742,8 +853,8 @@ export default function AccountingPage() {
               </form>
             </section>
 
-            <section style={styles.card}>
-              <h3 style={styles.heading}>📊 کۆی فرۆش و خەرجی</h3>
+            <section style={card}>
+              <h3 style={heading}>📊 کۆی فرۆش و خەرجی</h3>
 
               <div style={{
                 display: "flex",
@@ -756,18 +867,20 @@ export default function AccountingPage() {
                   ["7days", "٧ ڕۆژی ڕابردوو"],
                   ["month", "ئەم مانگە"],
                   ["custom", "ماوەی دیاریکراو"],
-                ].map(([value, label]) => (
+                ].map(([value, labelText]) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => choosePeriod(value)}
                     style={{
-                      ...styles.button,
-                      background: period === value ? GOLD : "#252525",
-                      color: period === value ? "#111" : GOLD,
+                      ...button,
+                      background: period === value ? c.gold : c.goldBg,
+                      color: period === value
+                        ? (theme === "dark" ? "#151515" : "#ffffff")
+                        : c.gold,
                     }}
                   >
-                    {label}
+                    {labelText}
                   </button>
                 ))}
               </div>
@@ -780,64 +893,64 @@ export default function AccountingPage() {
                   marginBottom: 15,
                 }}>
                   <div>
-                    <label style={styles.label}>لە بەرواری</label>
+                    <label style={label}>لە بەرواری</label>
                     <input
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      style={styles.input}
+                      style={input}
                     />
                   </div>
                   <div>
-                    <label style={styles.label}>تا بەرواری</label>
+                    <label style={label}>تا بەرواری</label>
                     <input
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      style={styles.input}
+                      style={input}
                     />
                   </div>
                 </div>
               )}
 
               {startDate > endDate && (
-                <p style={{ color: "#ff8888" }}>
+                <p style={{ color: c.danger }}>
                   بەرواری دەستپێک نابێت لە بەرواری کۆتایی دواتر بێت.
                 </p>
               )}
 
-              {summaryCard("کۆی فرۆش", sales, "#80d99a")}
-              {summaryCard("کۆی خەرجی", expenses, "#ffad70")}
-              {summaryCard("جیاوازی فرۆش و خەرجی", difference, GOLD)}
+              {summaryCard("کۆی فرۆش", sales, c.green)}
+              {summaryCard("کۆی خەرجی", expenses, c.orange)}
+              {summaryCard("جیاوازی فرۆش و خەرجی", difference, c.gold)}
 
-              <p style={styles.muted}>
+              <p style={muted}>
                 ئەم ژمارانە تەنها لەسەر بنەمای ئەو تۆمارانەن کە داخڵت کردوون؛
                 جیاوازییەکە قازانجی ڕاستەقینە نییە.
               </p>
             </section>
 
-            <section style={styles.card}>
-              <h3 style={styles.heading}>📅 کۆی ڕۆژانە</h3>
+            <section style={card}>
+              <h3 style={heading}>📅 کۆی ڕۆژانە</h3>
 
               {dailyTotals.length === 0 ? (
-                <p style={styles.muted}>هیچ تۆمارێک لەم ماوەیەدا نییە.</p>
+                <p style={muted}>هیچ تۆمارێک لەم ماوەیەدا نییە.</p>
               ) : (
                 dailyTotals.map((day) => (
                   <div
                     key={day.date}
                     style={{
-                      borderBottom: "1px solid #393329",
+                      borderBottom: `1px solid ${c.border}`,
                       padding: "12px 0",
                     }}
                   >
-                    <strong style={{ color: GOLD }}>{day.date}</strong>
-                    <p style={{ color: "#80d99a" }}>
+                    <strong style={{ color: c.gold }}>{day.date}</strong>
+                    <p style={{ color: c.green }}>
                       فرۆش: {money(day.sales)}
                     </p>
-                    <p style={{ color: "#ffad70" }}>
+                    <p style={{ color: c.orange }}>
                       خەرجی: {money(day.expenses)}
                     </p>
-                    <p style={{ color: GOLD }}>
+                    <p style={{ color: c.gold }}>
                       جیاوازی: {money(day.sales - day.expenses)}
                     </p>
                   </div>
@@ -845,36 +958,36 @@ export default function AccountingPage() {
               )}
             </section>
 
-            <section style={styles.card}>
-              <h3 style={styles.heading}>📋 مێژووی تۆمارەکان</h3>
+            <section style={card}>
+              <h3 style={heading}>📋 مێژووی تۆمارەکان</h3>
 
               {loading ? (
-                <p style={styles.muted}>چاوەڕێ بکە...</p>
+                <p style={muted}>چاوەڕێ بکە...</p>
               ) : entries.length === 0 ? (
-                <p style={styles.muted}>هێشتا هیچ تۆمارێک نییە.</p>
+                <p style={muted}>هێشتا هیچ تۆمارێک نییە.</p>
               ) : (
                 entries.map((item) => (
                   <div
                     key={item.id}
                     style={{
-                      borderBottom: "1px solid #393329",
+                      borderBottom: `1px solid ${c.border}`,
                       padding: "13px 0",
                     }}
                   >
                     <strong style={{
-                      color: item.entry_type === "sale" ? "#80d99a" : "#ffad70",
+                      color: item.entry_type === "sale" ? c.green : c.orange,
                     }}>
                       {item.entry_type === "sale" ? "فرۆش" : "خەرجی"}
                     </strong>
 
-                    <h3 style={{ color: GOLD, margin: "7px 0" }}>
+                    <h3 style={{ color: c.gold, margin: "7px 0" }}>
                       {money(item.amount)}
                     </h3>
 
-                    <div style={styles.muted}>{item.entry_date}</div>
+                    <div style={muted}>{item.entry_date}</div>
 
                     {item.notes && (
-                      <p style={{ color: "#ddd" }}>{item.notes}</p>
+                      <p style={{ color: c.text }}>{item.notes}</p>
                     )}
 
                     <div style={{
@@ -886,7 +999,7 @@ export default function AccountingPage() {
                       <button
                         type="button"
                         onClick={() => editEntry(item)}
-                        style={styles.button}
+                        style={button}
                       >
                         ✏️ دەستکاری
                       </button>
@@ -895,9 +1008,9 @@ export default function AccountingPage() {
                         type="button"
                         onClick={() => deleteEntry(item.id)}
                         style={{
-                          ...styles.button,
-                          color: "#ff9999",
-                          borderColor: "#773737",
+                          ...button,
+                          color: c.danger,
+                          borderColor: c.danger,
                         }}
                       >
                         سڕینەوە
@@ -911,7 +1024,7 @@ export default function AccountingPage() {
             <button
               type="button"
               onClick={loadEntries}
-              style={styles.primary}
+              style={primary}
             >
               نوێکردنەوەی زانیارییەکان
             </button>
@@ -920,16 +1033,16 @@ export default function AccountingPage() {
 
         {section === "debts" && (
           <>
-            <section style={styles.card}>
-              <h3 style={styles.heading}>➕ تۆمارکردنی قەرزی نوێ</h3>
+            <section style={card}>
+              <h3 style={heading}>➕ تۆمارکردنی قەرزی نوێ</h3>
 
               <form onSubmit={saveDebt}>
-                <label style={styles.label}>کۆمپانیا / دابینکەر</label>
+                <label style={label}>کۆمپانیا / دابینکەر</label>
                 <select
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
                   required
-                  style={styles.input}
+                  style={input}
                 >
                   <option value="">دابینکەر هەڵبژێرە</option>
                   {suppliers.map((supplier) => (
@@ -940,12 +1053,12 @@ export default function AccountingPage() {
                 </select>
 
                 {suppliers.length === 0 && !debtLoading && (
-                  <p style={{ color: "#ff9999", fontSize: 13 }}>
+                  <p style={{ color: c.danger, fontSize: 13 }}>
                     هیچ دابینکەرێک تۆمار نەکراوە. سەرەتا دابینکەر زیاد بکە.
                   </p>
                 )}
 
-                <label style={styles.label}>بڕی قەرز (دینار)</label>
+                <label style={label}>بڕی قەرز (دینار)</label>
                 <input
                   type="number"
                   min="1"
@@ -954,28 +1067,28 @@ export default function AccountingPage() {
                   value={debtAmount}
                   onChange={(e) => setDebtAmount(e.target.value)}
                   placeholder="بڕی قەرز بنووسە"
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>بەرواری قەرز</label>
+                <label style={label}>بەرواری قەرز</label>
                 <input
                   type="date"
                   required
                   value={debtDate}
                   onChange={(e) => setDebtDate(e.target.value)}
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>تێبینی</label>
+                <label style={label}>تێبینی</label>
                 <textarea
                   value={debtNotes}
                   onChange={(e) => setDebtNotes(e.target.value)}
                   placeholder="ژمارەی پسووڵە یان وردەکاری..."
                   rows={2}
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>
+                <label style={label}>
                   وێنەی پسووڵە یان بەڵگەی قەرز
                 </label>
                 <input
@@ -983,11 +1096,11 @@ export default function AccountingPage() {
                   accept="image/*"
                   capture="environment"
                   onChange={(e) => setReceipt(e.target.files?.[0] || null)}
-                  style={styles.input}
+                  style={input}
                 />
 
                 {receipt && (
-                  <p style={{ color: "#80d99a", fontSize: 13 }}>
+                  <p style={{ color: c.green, fontSize: 13 }}>
                     وێنە هەڵبژێردرا: {receipt.name}
                   </p>
                 )}
@@ -995,18 +1108,15 @@ export default function AccountingPage() {
                 <button
                   type="submit"
                   disabled={debtSaving || suppliers.length === 0}
-                  style={{
-                    ...styles.primary,
-                    opacity: debtSaving ? 0.6 : 1,
-                  }}
+                  style={primary}
                 >
                   {debtSaving ? "تکایە چاوەڕێ بکە..." : "تۆمارکردنی قەرز"}
                 </button>
               </form>
             </section>
 
-            <section style={styles.card}>
-              <h3 style={styles.heading}>📊 پوختەی قەرزەکان</h3>
+            <section style={card}>
+              <h3 style={heading}>📊 پوختەی قەرزەکان</h3>
 
               {summaryCard(
                 "کۆی قەرزی سەرەتایی",
@@ -1016,23 +1126,23 @@ export default function AccountingPage() {
               {summaryCard(
                 "کۆی پارەی دراو",
                 payments.reduce((s, p) => s + Number(p.amount), 0),
-                "#80d99a"
+                c.green
               )}
 
               {summaryCard(
                 "کۆی قەرزی ماوە",
                 debts.reduce((s, d) => s + getRemaining(d), 0),
-                "#ffad70"
+                c.orange
               )}
             </section>
 
-            <section style={styles.card}>
-              <h3 style={styles.heading}>📚 مێژووی قەرزەکان</h3>
+            <section style={card}>
+              <h3 style={heading}>📚 مێژووی قەرزەکان</h3>
 
               {debtLoading ? (
-                <p style={styles.muted}>چاوەڕێ بکە...</p>
+                <p style={muted}>چاوەڕێ بکە...</p>
               ) : debts.length === 0 ? (
-                <p style={styles.muted}>هێشتا هیچ قەرزێک تۆمار نەکراوە.</p>
+                <p style={muted}>هێشتا هیچ قەرزێک تۆمار نەکراوە.</p>
               ) : (
                 debts.map((debt) => {
                   const paid = getPaidAmount(debt.id);
@@ -1045,32 +1155,32 @@ export default function AccountingPage() {
                     <div
                       key={debt.id}
                       style={{
-                        borderBottom: "1px solid #393329",
+                        borderBottom: `1px solid ${c.border}`,
                         padding: "15px 0",
                       }}
                     >
-                      <strong style={{ color: GOLD, fontSize: 17 }}>
+                      <strong style={{ color: c.gold, fontSize: 17 }}>
                         {getSupplierName(debt.supplier_id)}
                       </strong>
 
-                      <p style={styles.muted}>
+                      <p style={muted}>
                         بەرواری قەرز: {debt.debt_date}
                       </p>
 
-                      <p style={{ color: "#a8c7ff" }}>
+                      <p style={{ color: c.blue }}>
                         قەرزی سەرەتایی: {money(debt.amount)}
                       </p>
 
-                      <p style={{ color: "#80d99a" }}>
+                      <p style={{ color: c.green }}>
                         پارەی دراو: {money(paid)}
                       </p>
 
                       <div style={{
-                        background: "#211d13",
-                        border: "1px solid #574827",
+                        background: c.surfaceAlt,
+                        border: `1px solid ${c.border}`,
                         padding: 12,
                         borderRadius: 9,
-                        color: remaining > 0 ? "#ffad70" : "#80d99a",
+                        color: remaining > 0 ? c.orange : c.green,
                       }}>
                         <strong>
                           {remaining > 0 ? "قەرزی ماوە: " : "قەرز تەواو دراوە: "}
@@ -1079,7 +1189,7 @@ export default function AccountingPage() {
                       </div>
 
                       {debt.notes && (
-                        <p style={{ color: "#ddd", fontSize: 13 }}>
+                        <p style={{ color: c.text, fontSize: 13 }}>
                           {debt.notes}
                         </p>
                       )}
@@ -1089,7 +1199,7 @@ export default function AccountingPage() {
                           type="button"
                           onClick={() => viewReceipt(debt.receipt_path)}
                           style={{
-                            ...styles.button,
+                            ...button,
                             width: "100%",
                             marginTop: 9,
                           }}
@@ -1107,7 +1217,7 @@ export default function AccountingPage() {
                             setPaymentDate(today);
                             setPaymentNotes("");
                           }}
-                          style={styles.primary}
+                          style={primary}
                         >
                           تۆمارکردنی پارەدان
                         </button>
@@ -1116,7 +1226,7 @@ export default function AccountingPage() {
                       {debtPayments.length > 0 && (
                         <details style={{ marginTop: 12 }}>
                           <summary style={{
-                            color: GOLD,
+                            color: c.gold,
                             cursor: "pointer",
                             fontWeight: "bold",
                           }}>
@@ -1127,22 +1237,24 @@ export default function AccountingPage() {
                             <div
                               key={payment.id}
                               style={{
-                                background: "#211d13",
+                                background: c.surfaceAlt,
+                                border: `1px solid ${c.border}`,
+                                color: c.text,
                                 padding: 11,
                                 borderRadius: 9,
                                 marginTop: 8,
                               }}
                             >
-                              <strong style={{ color: "#80d99a" }}>
+                              <strong style={{ color: c.green }}>
                                 {money(payment.amount)}
                               </strong>
 
-                              <div style={styles.muted}>
+                              <div style={muted}>
                                 بەروار: {payment.payment_date}
                               </div>
 
                               {payment.notes && (
-                                <p style={{ color: "#ddd", fontSize: 13 }}>
+                                <p style={{ color: c.text, fontSize: 13 }}>
                                   {payment.notes}
                                 </p>
                               )}
@@ -1159,7 +1271,7 @@ export default function AccountingPage() {
             <button
               type="button"
               onClick={loadDebts}
-              style={styles.primary}
+              style={primary}
             >
               نوێکردنەوەی زانیارییەکان
             </button>
@@ -1170,7 +1282,7 @@ export default function AccountingPage() {
           <div style={{
             position: "fixed",
             inset: 0,
-            background: "#000000dd",
+            background: c.modal,
             zIndex: 1000,
             display: "flex",
             alignItems: "center",
@@ -1178,28 +1290,28 @@ export default function AccountingPage() {
             padding: 15,
           }}>
             <section style={{
-              ...styles.card,
+              ...card,
               width: "100%",
               maxWidth: 450,
               maxHeight: "90vh",
               overflowY: "auto",
               margin: 0,
             }}>
-              <h3 style={styles.heading}>تۆمارکردنی پارەدانی قەرز</h3>
+              <h3 style={heading}>تۆمارکردنی پارەدانی قەرز</h3>
 
-              <p>
+              <p style={{ color: c.text }}>
                 دابینکەر:{" "}
-                <strong style={{ color: GOLD }}>
+                <strong style={{ color: c.gold }}>
                   {getSupplierName(selectedDebt.supplier_id)}
                 </strong>
               </p>
 
-              <p style={{ color: "#ffad70" }}>
+              <p style={{ color: c.orange }}>
                 قەرزی ماوە: {money(getRemaining(selectedDebt))}
               </p>
 
               <form onSubmit={savePayment}>
-                <label style={styles.label}>بڕی پارەدان (دینار)</label>
+                <label style={label}>بڕی پارەدان (دینار)</label>
                 <input
                   type="number"
                   min="1"
@@ -1208,34 +1320,31 @@ export default function AccountingPage() {
                   required
                   value={paymentAmount}
                   onChange={(e) => setPaymentAmount(e.target.value)}
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>بەرواری پارەدان</label>
+                <label style={label}>بەرواری پارەدان</label>
                 <input
                   type="date"
                   required
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  style={styles.input}
+                  style={input}
                 />
 
-                <label style={styles.label}>تێبینی</label>
+                <label style={label}>تێبینی</label>
                 <textarea
                   value={paymentNotes}
                   onChange={(e) => setPaymentNotes(e.target.value)}
                   rows={2}
                   placeholder="تێبینییەک بنووسە..."
-                  style={styles.input}
+                  style={input}
                 />
 
                 <button
                   type="submit"
                   disabled={paymentSaving}
-                  style={{
-                    ...styles.primary,
-                    opacity: paymentSaving ? 0.6 : 1,
-                  }}
+                  style={primary}
                 >
                   {paymentSaving ? "چاوەڕێ بکە..." : "پاشەکەوتکردنی پارەدان"}
                 </button>
@@ -1243,7 +1352,7 @@ export default function AccountingPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDebt(null)}
-                  style={{ ...styles.button, width: "100%", marginTop: 8 }}
+                  style={{ ...button, width: "100%", marginTop: 8 }}
                 >
                   داخستن
                 </button>
@@ -1273,7 +1382,7 @@ export default function AccountingPage() {
               <button
                 type="button"
                 onClick={() => setReceiptUrl("")}
-                style={{ ...styles.button, marginBottom: 10 }}
+                style={{ ...button, marginBottom: 10 }}
               >
                 داخستن ✕
               </button>
@@ -1299,9 +1408,9 @@ export default function AccountingPage() {
             bottom: 20,
             left: 15,
             right: 15,
-            background: "#211b0d",
-            border: "1px solid #806b32",
-            color: GOLD,
+            background: c.surfaceAlt,
+            border: `1px solid ${c.goldBorder}`,
+            color: c.gold,
             padding: 14,
             borderRadius: 10,
             textAlign: "center",
@@ -1310,7 +1419,6 @@ export default function AccountingPage() {
             چاوەڕێ بکە، وێنەکە دەکرێتەوە...
           </div>
         )}
-
       </div>
     </main>
   );
