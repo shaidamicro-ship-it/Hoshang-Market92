@@ -34,15 +34,72 @@ const fields = [
   { key: "driver_phone", label: "تەلەفۆنی شۆفێر", icon: "📱" },
 ];
 
+const palettes = {
+  light: {
+    bg: "#f3f7f4",
+    text: "#173b2b",
+    surface: "#ffffff",
+    surface2: "#edf3ef",
+    border: "#dce7df",
+    muted: "#64756b",
+    heading: "#173b2b",
+    input: "#ffffff",
+    goldBg: "#fff7df",
+    goldText: "#765719",
+    cardInner: "#f5f8f5",
+    notesBg: "#fff9e9",
+    notesBorder: "#ead9a9",
+    messageBg: "#fff7df",
+    messageText: "#765719",
+    deleteBg: "#fff0f0",
+    deleteText: "#a83232",
+    editBg: "#e8efff",
+    editText: "#294b91",
+    header: "linear-gradient(135deg,#fff8e7,#ffffff 70%)",
+    shadow: "0 8px 25px #173b2b12",
+  },
+  dark: {
+    bg: "#121816",
+    text: "#e5eee8",
+    surface: "#1c2722",
+    surface2: "#26332c",
+    border: "#39483f",
+    muted: "#a6b5aa",
+    heading: "#f2dfb3",
+    input: "#202c26",
+    goldBg: "#2b2417",
+    goldText: "#e6c779",
+    cardInner: "#101a15",
+    notesBg: "#211c13",
+    notesBorder: "#49391f",
+    messageBg: "#2b2417",
+    messageText: "#e8d5aa",
+    deleteBg: "#301b19",
+    deleteText: "#f0a69b",
+    editBg: "#263044",
+    editText: "#c4d6ff",
+    header: "linear-gradient(135deg,#211b11,#111111 70%)",
+    shadow: "0 12px 35px #00000040",
+  },
+};
+
 export default function Suppliers() {
   const router = useRouter();
+
   const [authChecking, setAuthChecking] = useState(true);
+  const [theme, setTheme] = useState("light");
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("hoshang-theme") || "light";
+    setTheme(saved);
+    document.documentElement.classList.toggle("dark", saved === "dark");
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -55,17 +112,19 @@ export default function Suppliers() {
         router.replace("/login");
         return;
       }
+
       setAuthChecking(false);
     }
 
     checkAuth();
 
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((event, session) => {
-        if (event === "SIGNED_OUT" || !session) {
-          router.replace("/login");
-        }
-      });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        router.replace("/login");
+      }
+    });
 
     return () => {
       active = false;
@@ -93,10 +152,7 @@ export default function Suppliers() {
   }, [authChecking]);
 
   function change(key, value) {
-    setForm(old => ({
-      ...old,
-      [key]: value,
-    }));
+    setForm(old => ({ ...old, [key]: value }));
   }
 
   function startEdit(item) {
@@ -205,10 +261,400 @@ export default function Suppliers() {
     }
   }
 
+  const c = palettes[theme];
+
+  const s = {
+    main: {
+      minHeight: "100vh",
+      background: c.bg,
+      color: c.text,
+      direction: "rtl",
+      padding: "18px 14px 35px",
+      fontFamily: "Arial,sans-serif",
+      transition: "background .2s,color .2s",
+    },
+    container: { maxWidth: 950, margin: "0 auto" },
+    loading: {
+      minHeight: "100vh",
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
+      alignItems: "center",
+      background: c.bg,
+      color: "#d6ad55",
+      direction: "rtl",
+    },
+    header: {
+      background: c.header,
+      border: "1px solid #b58b45",
+      borderRadius: 22,
+      padding: "25px 20px 16px",
+      marginBottom: 22,
+      boxShadow: c.shadow,
+    },
+    headerTop: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12,
+    },
+    brand: {
+      color: "#d6ad55",
+      fontSize: 12,
+      letterSpacing: 3,
+      fontWeight: "bold",
+      direction: "ltr",
+      textAlign: "right",
+    },
+    title: {
+      fontSize: 23,
+      margin: "12px 0 5px",
+      color: c.heading,
+    },
+    sub: {
+      color: c.muted,
+      fontSize: 13,
+      margin: "6px 0",
+    },
+    logo: {
+      width: 65,
+      height: 65,
+      borderRadius: 19,
+      background: c.goldBg,
+      border: "1px solid #b58b45",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 32,
+      flexShrink: 0,
+    },
+    goldLine: {
+      height: 1,
+      background: "linear-gradient(90deg,transparent,#d6ad55,transparent)",
+      margin: "18px 0 12px",
+    },
+    headerBottom: {
+      display: "flex",
+      justifyContent: "space-between",
+      gap: 8,
+      color: c.muted,
+      fontSize: 11,
+      flexWrap: "wrap",
+    },
+    stats: {
+      display: "grid",
+      gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+      gap: 11,
+      marginBottom: 20,
+    },
+    stat: {
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: 15,
+      padding: 14,
+    },
+    statIcon: { fontSize: 27 },
+    statNumber: {
+      display: "block",
+      color: "#c49a3d",
+      fontSize: 21,
+    },
+    statLabel: {
+      display: "block",
+      color: c.muted,
+      fontSize: 11,
+      marginTop: 4,
+    },
+    panel: {
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 20,
+    },
+    panelHeading: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 16,
+    },
+    goldText: { color: "#b58b35", fontSize: 12 },
+    panelTitle: {
+      color: c.heading,
+      fontSize: 17,
+      margin: 0,
+    },
+    panelIcon: {
+      width: 45,
+      height: 45,
+      borderRadius: 13,
+      background: c.goldBg,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 23,
+    },
+    formGrid: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,230px),1fr))",
+      gap: 12,
+    },
+    label: {
+      display: "block",
+      color: c.text,
+      fontSize: 13,
+      marginBottom: 13,
+    },
+    formLabel: {
+      display: "block",
+      marginBottom: 8,
+      lineHeight: 1.8,
+      wordSpacing: 2,
+    },
+    input: {
+      width: "100%",
+      padding: 13,
+      marginTop: 4,
+      background: c.input,
+      color: c.text,
+      border: `1px solid ${c.border}`,
+      borderRadius: 10,
+      fontSize: 16,
+      textAlign: "right",
+      direction: "auto",
+      unicodeBidi: "plaintext",
+    },
+    textarea: {
+      width: "100%",
+      minHeight: 105,
+      padding: 13,
+      marginTop: 4,
+      background: c.input,
+      color: c.text,
+      border: `1px solid ${c.border}`,
+      borderRadius: 10,
+      fontSize: 16,
+      lineHeight: 1.8,
+      resize: "vertical",
+      textAlign: "right",
+      direction: "auto",
+      unicodeBidi: "plaintext",
+    },
+    save: {
+      width: "100%",
+      padding: 15,
+      marginTop: 5,
+      background: "linear-gradient(135deg,#d9b45f,#a77b2d)",
+      color: "#17120a",
+      border: 0,
+      borderRadius: 10,
+      fontSize: 15,
+      fontWeight: "bold",
+    },
+    cancel: {
+      width: "100%",
+      padding: 12,
+      marginTop: 9,
+      background: c.surface2,
+      color: c.text,
+      border: `1px solid ${c.border}`,
+      borderRadius: 10,
+      fontSize: 14,
+    },
+    message: {
+      margin: "15px 0",
+      padding: 13,
+      background: c.messageBg,
+      border: "1px solid #b58b45",
+      color: c.messageText,
+      borderRadius: 10,
+      lineHeight: 1.8,
+      overflowWrap: "anywhere",
+      fontSize: 13,
+    },
+    listHeading: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 10,
+      margin: "28px 2px 15px",
+    },
+    listTitle: {
+      color: c.heading,
+      fontSize: 21,
+      margin: 0,
+    },
+    count: {
+      color: c.goldText,
+      background: c.goldBg,
+      border: "1px solid #b58b45",
+      borderRadius: 20,
+      padding: "8px 12px",
+      fontSize: 12,
+      whiteSpace: "nowrap",
+    },
+    searchBox: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: 12,
+      padding: "0 13px",
+      marginBottom: 18,
+    },
+    search: {
+      width: "100%",
+      padding: "14px 0",
+      background: "transparent",
+      color: c.text,
+      border: 0,
+      fontSize: 14,
+      textAlign: "right",
+      outline: "none",
+    },
+    empty: {
+      background: c.surface,
+      border: "1px dashed #b58b45",
+      borderRadius: 16,
+      textAlign: "center",
+      padding: "30px 15px",
+    },
+    list: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 13,
+    },
+    card: {
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: 16,
+      padding: 16,
+      transition: "border .2s,transform .2s",
+    },
+    cardTop: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 8,
+    },
+    company: {
+      display: "flex",
+      alignItems: "center",
+      gap: 11,
+      minWidth: 0,
+    },
+    companyIcon: {
+      width: 43,
+      height: 43,
+      borderRadius: 12,
+      background: c.goldBg,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 22,
+      flexShrink: 0,
+    },
+    companyName: {
+      color: c.heading,
+      fontSize: 17,
+      margin: 0,
+      overflowWrap: "anywhere",
+    },
+    companyNumber: {
+      color: c.muted,
+      fontSize: 11,
+    },
+    active: {
+      color: c.goldText,
+      background: c.goldBg,
+      border: "1px solid #b58b45",
+      borderRadius: 20,
+      padding: "6px 10px",
+      fontSize: 11,
+      whiteSpace: "nowrap",
+    },
+    details: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,200px),1fr))",
+      gap: 12,
+    },
+    detail: {
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 7,
+      background: c.cardInner,
+      border: `1px solid ${c.border}`,
+      borderRadius: 10,
+      padding: 12,
+      minWidth: 0,
+      lineHeight: 1.8,
+    },
+    detailLabel: {
+      color: c.muted,
+      fontSize: 13,
+      flexShrink: 0,
+    },
+    detailValue: {
+      color: c.text,
+      fontSize: 13,
+      overflowWrap: "anywhere",
+      minWidth: 0,
+    },
+    notesBox: {
+      background: c.notesBg,
+      border: `1px solid ${c.notesBorder}`,
+      borderRadius: 10,
+      padding: 12,
+      marginTop: 13,
+      lineHeight: 1.8,
+    },
+    notesText: {
+      color: c.text,
+      fontSize: 13,
+      lineHeight: 1.8,
+      whiteSpace: "pre-wrap",
+      overflowWrap: "anywhere",
+      marginBottom: 0,
+    },
+    actions: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 10,
+      marginTop: 14,
+    },
+    edit: {
+      padding: 12,
+      border: "1px solid #7188b5",
+      background: c.editBg,
+      color: c.editText,
+      borderRadius: 9,
+      fontWeight: "bold",
+    },
+    delete: {
+      padding: 12,
+      border: "1px solid #a75c5c",
+      background: c.deleteBg,
+      color: c.deleteText,
+      borderRadius: 9,
+      fontWeight: "bold",
+    },
+    footer: {
+      textAlign: "center",
+      color: c.muted,
+      fontSize: 12,
+      marginTop: 35,
+      paddingBottom: 15,
+    },
+  };
+
   if (authChecking) {
     return (
       <main style={s.loading}>
-        <div style={s.spinner} />
         <p>تکایە چاوەڕێ بکە...</p>
       </main>
     );
@@ -235,7 +681,6 @@ export default function Suppliers() {
 
         body {
           margin: 0;
-          background: #090909;
           font-family: Arial, sans-serif;
         }
 
@@ -267,10 +712,6 @@ export default function Suppliers() {
           unicode-bidi: plaintext;
           word-spacing: normal;
           letter-spacing: normal;
-        }
-
-        .supplier-card {
-          transition: .2s;
         }
 
         .supplier-card:hover {
@@ -330,7 +771,6 @@ export default function Suppliers() {
                   : "تۆمارکردنی دابینکەری نوێ"}
               </h2>
             </div>
-
             <div style={s.panelIcon}>
               {editingId ? "✏️" : "➕"}
             </div>
@@ -374,11 +814,7 @@ export default function Suppliers() {
             />
           </label>
 
-          <button
-            onClick={save}
-            disabled={loading}
-            style={s.save}
-          >
+          <button onClick={save} disabled={loading} style={s.save}>
             {loading
               ? "تکایە چاوەڕێ بکە..."
               : editingId
@@ -397,19 +833,14 @@ export default function Suppliers() {
           )}
         </section>
 
-        {message && (
-          <div style={s.message}>{message}</div>
-        )}
+        {message && <div style={s.message}>{message}</div>}
 
         <div style={s.listHeading}>
           <div>
             <small style={s.goldText}>کۆمپانیاکان</small>
             <h2 style={s.listTitle}>لیستی دابینکەران</h2>
           </div>
-
-          <span style={s.count}>
-            {items.length} دابینکەر
-          </span>
+          <span style={s.count}>{items.length} دابینکەر</span>
         </div>
 
         <div style={s.searchBox}>
@@ -426,7 +857,7 @@ export default function Suppliers() {
         {filtered.length === 0 ? (
           <div style={s.empty}>
             <div style={{ fontSize: 42 }}>🏢</div>
-            <h3 style={{ color: "#e6c779" }}>
+            <h3 style={{ color: "#c49a3d" }}>
               هیچ دابینکەرێک نەدۆزرایەوە
             </h3>
             <p style={s.sub}>
@@ -453,7 +884,6 @@ export default function Suppliers() {
                       </small>
                     </div>
                   </div>
-
                   <span style={s.active}>دابینکەر</span>
                 </div>
 
@@ -513,400 +943,3 @@ export default function Suppliers() {
     </main>
   );
 }
-
-const s = {
-  main: {
-    minHeight: "100vh",
-    background: "#090909",
-    color: "#f5f0e5",
-    direction: "rtl",
-    padding: "18px 14px 35px",
-  },
-  container: { maxWidth: 950, margin: "0 auto" },
-  loading: {
-    minHeight: "100vh",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "#090909",
-    color: "#d6ad55",
-    direction: "rtl",
-  },
-  spinner: {
-    width: 32,
-    height: 32,
-    border: "3px solid #383024",
-    borderTop: "3px solid #d6ad55",
-    borderRadius: "50%",
-  },
-  header: {
-    background: "linear-gradient(135deg,#211b11,#111)",
-    border: "1px solid #554326",
-    borderRadius: 22,
-    padding: "25px 20px 16px",
-    marginBottom: 22,
-    boxShadow: "0 12px 35px #00000070",
-  },
-  headerTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-  },
-  brand: {
-    color: "#d6ad55",
-    fontSize: 12,
-    letterSpacing: 3,
-    fontWeight: "bold",
-    direction: "ltr",
-    textAlign: "right",
-  },
-  title: {
-    fontSize: 23,
-    margin: "12px 0 5px",
-    color: "#f5e7c3",
-  },
-  sub: {
-    color: "#b7aa91",
-    fontSize: 13,
-    margin: "6px 0",
-  },
-  logo: {
-    width: 65,
-    height: 65,
-    borderRadius: 19,
-    background: "#382d19",
-    border: "1px solid #8b6d35",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 32,
-    flexShrink: 0,
-  },
-  goldLine: {
-    height: 1,
-    background: "linear-gradient(90deg,transparent,#d6ad55,transparent)",
-    margin: "18px 0 12px",
-  },
-  headerBottom: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: 8,
-    color: "#c4b18a",
-    fontSize: 11,
-    flexWrap: "wrap",
-  },
-  stats: {
-    display: "grid",
-    gridTemplateColumns: "repeat(2,minmax(0,1fr))",
-    gap: 11,
-    marginBottom: 20,
-  },
-  stat: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: 15,
-    padding: 14,
-  },
-  statIcon: { fontSize: 27 },
-  statNumber: {
-    display: "block",
-    color: "#e6c779",
-    fontSize: 21,
-  },
-  statLabel: {
-    display: "block",
-    color: "#a99e89",
-    fontSize: 11,
-    marginTop: 4,
-  },
-  panel: {
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 20,
-  },
-  panelHeading: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  goldText: { color: "#d6ad55", fontSize: 12 },
-  panelTitle: {
-    color: "#e8d5aa",
-    fontSize: 17,
-    margin: 0,
-  },
-  panelIcon: {
-    width: 45,
-    height: 45,
-    borderRadius: 13,
-    background: "#302719",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 23,
-  },
-  formGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,230px),1fr))",
-    gap: 12,
-  },
-  label: {
-    display: "block",
-    color: "#c8b993",
-    fontSize: 13,
-    marginBottom: 13,
-  },
-  formLabel: {
-    display: "block",
-    marginBottom: 8,
-    lineHeight: 1.8,
-    wordSpacing: 2,
-  },
-  input: {
-    width: "100%",
-    padding: 13,
-    marginTop: 4,
-    background: "#0c0c0b",
-    color: "#fff",
-    border: "1px solid #51432d",
-    borderRadius: 10,
-    fontSize: 16,
-    textAlign: "right",
-    direction: "auto",
-    unicodeBidi: "plaintext",
-    wordSpacing: "normal",
-    letterSpacing: "normal",
-  },
-  textarea: {
-    width: "100%",
-    minHeight: 105,
-    padding: 13,
-    marginTop: 4,
-    background: "#0c0c0b",
-    color: "#fff",
-    border: "1px solid #51432d",
-    borderRadius: 10,
-    fontSize: 16,
-    lineHeight: 1.8,
-    resize: "vertical",
-    textAlign: "right",
-    direction: "auto",
-    unicodeBidi: "plaintext",
-    wordSpacing: "normal",
-    letterSpacing: "normal",
-  },
-  save: {
-    width: "100%",
-    padding: 15,
-    marginTop: 5,
-    background: "linear-gradient(135deg,#d9b45f,#a77b2d)",
-    color: "#17120a",
-    border: 0,
-    borderRadius: 10,
-    fontSize: 15,
-    fontWeight: "bold",
-  },
-  cancel: {
-    width: "100%",
-    padding: 12,
-    marginTop: 9,
-    background: "#292929",
-    color: "#ddd",
-    border: "1px solid #555",
-    borderRadius: 10,
-    fontSize: 14,
-  },
-  message: {
-    margin: "15px 0",
-    padding: 13,
-    background: "#2b2417",
-    border: "1px solid #66502b",
-    color: "#e8d5aa",
-    borderRadius: 10,
-    lineHeight: 1.8,
-    overflowWrap: "anywhere",
-    fontSize: 13,
-  },
-  listHeading: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 10,
-    margin: "28px 2px 15px",
-  },
-  listTitle: {
-    color: "#f2dfb3",
-    fontSize: 21,
-    margin: 0,
-  },
-  count: {
-    color: "#e4c77f",
-    background: "#2b2417",
-    border: "1px solid #66502b",
-    borderRadius: 20,
-    padding: "8px 12px",
-    fontSize: 12,
-    whiteSpace: "nowrap",
-  },
-  searchBox: {
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: 12,
-    padding: "0 13px",
-    marginBottom: 18,
-  },
-  search: {
-    width: "100%",
-    padding: "14px 0",
-    background: "transparent",
-    color: "white",
-    border: 0,
-    fontSize: 14,
-    textAlign: "right",
-    outline: "none",
-  },
-  empty: {
-    background: "#171614",
-    border: "1px dashed #66502b",
-    borderRadius: 16,
-    textAlign: "center",
-    padding: "30px 15px",
-  },
-  list: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 13,
-  },
-  card: {
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: 16,
-    padding: 16,
-  },
-  cardTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
-  company: {
-    display: "flex",
-    alignItems: "center",
-    gap: 11,
-    minWidth: 0,
-  },
-  companyIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 12,
-    background: "#302719",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 22,
-    flexShrink: 0,
-  },
-  companyName: {
-    color: "#f1e6cf",
-    fontSize: 17,
-    margin: 0,
-    overflowWrap: "anywhere",
-  },
-  companyNumber: {
-    color: "#a99e89",
-    fontSize: 11,
-  },
-  active: {
-    color: "#e4c77f",
-    background: "#302719",
-    border: "1px solid #66502b",
-    borderRadius: 20,
-    padding: "6px 10px",
-    fontSize: 11,
-    whiteSpace: "nowrap",
-  },
-  details: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,200px),1fr))",
-    gap: 12,
-  },
-  detail: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: "7px",
-    background: "#10100f",
-    border: "1px solid #302a20",
-    borderRadius: 10,
-    padding: 12,
-    minWidth: 0,
-    lineHeight: 1.8,
-  },
-  detailLabel: {
-    color: "#c8b993",
-    fontSize: 13,
-    flexShrink: 0,
-  },
-  detailValue: {
-    color: "#f5f0e5",
-    fontSize: 13,
-    overflowWrap: "anywhere",
-    minWidth: 0,
-  },
-  notesBox: {
-    background: "#211c13",
-    border: "1px solid #49391f",
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 13,
-    lineHeight: 1.8,
-  },
-  notesText: {
-    color: "#d1c5ac",
-    fontSize: 13,
-    lineHeight: 1.8,
-    whiteSpace: "pre-wrap",
-    overflowWrap: "anywhere",
-    marginBottom: 0,
-  },
-  actions: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: 10,
-    marginTop: 14,
-  },
-  edit: {
-    padding: 12,
-    border: "1px solid #8b6d35",
-    background: "#302719",
-    color: "#e6c779",
-    borderRadius: 9,
-    fontWeight: "bold",
-  },
-  delete: {
-    padding: 12,
-    border: "1px solid #743d35",
-    background: "#301b19",
-    color: "#f0a69b",
-    borderRadius: 9,
-    fontWeight: "bold",
-  },
-  footer: {
-    textAlign: "center",
-    color: "#a99e89",
-    fontSize: 12,
-    marginTop: 35,
-    paddingBottom: 15,
-  },
-};
