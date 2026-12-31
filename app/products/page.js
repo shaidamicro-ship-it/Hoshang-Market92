@@ -21,16 +21,80 @@ const categories = [
 
 const gold = "#d6ad55";
 
+const palettes = {
+  light: {
+    bg: "#f3f7f4",
+    text: "#173b2b",
+    surface: "#ffffff",
+    surface2: "#edf3ef",
+    border: "#dce7df",
+    muted: "#64756b",
+    heading: "#173b2b",
+    input: "#ffffff",
+    inputText: "#173b2b",
+    goldBg: "#fff7df",
+    goldBorder: "#d6ad55",
+    numberBg: "#fff3d2",
+    editBg: "#e8efff",
+    editText: "#294b91",
+    deleteBg: "#fff0f0",
+    deleteText: "#a83232",
+    errorBg: "#fff0f0",
+    errorBorder: "#e7aaaa",
+    errorText: "#a83232",
+    header: "linear-gradient(135deg, #fff8e7, #ffffff 70%)",
+    shadow: "0 8px 25px #173b2b12",
+  },
+  dark: {
+    bg: "#121816",
+    text: "#e5eee8",
+    surface: "#1c2722",
+    surface2: "#26332c",
+    border: "#39483f",
+    muted: "#a6b5aa",
+    heading: "#f2dfb3",
+    input: "#202c26",
+    inputText: "#ffffff",
+    goldBg: "#2b2417",
+    goldBorder: "#66502b",
+    numberBg: "#302719",
+    editBg: "#263044",
+    editText: "#c4d6ff",
+    deleteBg: "#351d1d",
+    deleteText: "#ffb5b5",
+    errorBg: "#351919",
+    errorBorder: "#783333",
+    errorText: "#ffb5b5",
+    header: "linear-gradient(135deg, #211b11, #111111 70%)",
+    shadow: "0 12px 35px #00000040",
+  },
+};
+
 export default function Products() {
   const router = useRouter();
 
   const [authChecking, setAuthChecking] = useState(true);
+  const [theme, setTheme] = useState("light");
   const [section, setSection] = useState("");
   const [products, setProducts] = useState([]);
   const [newProduct, setNewProduct] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    function syncTheme() {
+      const saved = localStorage.getItem("hoshang-theme") || "light";
+      setTheme(saved);
+      document.documentElement.classList.toggle("dark", saved === "dark");
+    }
+
+    syncTheme();
+
+    window.addEventListener("storage", syncTheme);
+
+    return () => window.removeEventListener("storage", syncTheme);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -152,10 +216,336 @@ export default function Products() {
     setLoading(false);
   }
 
+  const c = palettes[theme];
+
+  const styles = {
+    main: {
+      minHeight: "100vh",
+      background: c.bg,
+      color: c.text,
+      direction: "rtl",
+      padding: "18px 14px 30px",
+      fontFamily: "Arial, sans-serif",
+      transition: "background .2s, color .2s",
+    },
+    container: {
+      maxWidth: "950px",
+      margin: "0 auto",
+    },
+    loading: {
+      minHeight: "100vh",
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
+      alignItems: "center",
+      background: c.bg,
+      color: gold,
+      direction: "rtl",
+    },
+    header: {
+      background: c.header,
+      border: `1px solid ${c.goldBorder}`,
+      borderRadius: "22px",
+      padding: "25px 20px 16px",
+      marginBottom: "28px",
+      boxShadow: c.shadow,
+    },
+    headerTop: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: "12px",
+    },
+    brand: {
+      color: gold,
+      fontSize: "12px",
+      letterSpacing: "3px",
+      fontWeight: "bold",
+      direction: "ltr",
+      textAlign: "right",
+    },
+    headerTitle: {
+      fontSize: "25px",
+      margin: "12px 0 5px",
+      color: c.heading,
+    },
+    headerText: {
+      color: c.muted,
+      fontSize: "13px",
+      margin: 0,
+    },
+    logo: {
+      width: "65px",
+      height: "65px",
+      borderRadius: "19px",
+      background: c.goldBg,
+      border: `1px solid ${c.goldBorder}`,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: "32px",
+      flexShrink: 0,
+    },
+    goldLine: {
+      height: "1px",
+      background: "linear-gradient(90deg, transparent, #d6ad55, transparent)",
+      margin: "20px 0 12px",
+    },
+    headerBottom: {
+      display: "flex",
+      justifyContent: "space-between",
+      gap: "8px",
+      color: c.muted,
+      fontSize: "11px",
+      flexWrap: "wrap",
+    },
+    sectionHeading: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      margin: "25px 2px 18px",
+      gap: "10px",
+    },
+    title: {
+      color: c.heading,
+      fontSize: "23px",
+      margin: "5px 0",
+    },
+    subtitle: {
+      color: c.muted,
+      fontSize: "13px",
+      margin: "6px 0",
+    },
+    countBadge: {
+      color: theme === "dark" ? "#e4c77f" : "#765719",
+      background: c.goldBg,
+      border: `1px solid ${c.goldBorder}`,
+      borderRadius: "20px",
+      padding: "8px 12px",
+      fontSize: "12px",
+      whiteSpace: "nowrap",
+    },
+    categoryGrid: {
+      display: "grid",
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+      gap: "12px",
+    },
+    categoryCard: {
+      minHeight: "125px",
+      position: "relative",
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: "17px",
+      padding: "17px 12px",
+      color: c.text,
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "10px",
+      fontSize: "15px",
+    },
+    categoryIcon: {
+      fontSize: "29px",
+    },
+    categoryArrow: {
+      position: "absolute",
+      left: "12px",
+      bottom: "10px",
+      color: gold,
+      fontSize: "17px",
+    },
+    backButton: {
+      background: c.goldBg,
+      color: theme === "dark" ? "#e5c67e" : "#765719",
+      border: `1px solid ${c.goldBorder}`,
+      padding: "11px 16px",
+      borderRadius: "11px",
+      fontSize: "13px",
+      marginBottom: "14px",
+      cursor: "pointer",
+    },
+    smallGold: {
+      color: gold,
+      fontSize: "12px",
+      margin: 0,
+    },
+    categoryLargeIcon: {
+      width: "58px",
+      height: "58px",
+      borderRadius: "17px",
+      background: c.goldBg,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: "29px",
+      border: `1px solid ${c.goldBorder}`,
+    },
+    panel: {
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: "17px",
+      padding: "18px",
+      marginBottom: "16px",
+    },
+    panelTitle: {
+      color: c.heading,
+      fontSize: "16px",
+      margin: "0 0 15px",
+    },
+    input: {
+      width: "100%",
+      padding: "14px",
+      background: c.input,
+      color: c.inputText,
+      border: `1px solid ${c.border}`,
+      borderRadius: "10px",
+      fontSize: "15px",
+      textAlign: "right",
+    },
+    addButton: {
+      width: "100%",
+      padding: "14px",
+      marginTop: "11px",
+      background: "linear-gradient(135deg, #d9b45f, #a77b2d)",
+      color: "#17120a",
+      border: "none",
+      borderRadius: "10px",
+      fontSize: "15px",
+      fontWeight: "bold",
+    },
+    searchBox: {
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: "12px",
+      padding: "0 13px",
+      margin: "18px 0",
+    },
+    searchInput: {
+      width: "100%",
+      padding: "14px 0",
+      background: "transparent",
+      color: c.inputText,
+      border: "none",
+      fontSize: "14px",
+      textAlign: "right",
+      outline: "none",
+    },
+    errorBox: {
+      background: c.errorBg,
+      border: `1px solid ${c.errorBorder}`,
+      color: c.errorText,
+      padding: "13px",
+      borderRadius: "10px",
+      marginBottom: "14px",
+      fontSize: "13px",
+      overflowWrap: "anywhere",
+    },
+    listHeading: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      margin: "20px 2px 13px",
+    },
+    emptyText: {
+      textAlign: "center",
+      color: gold,
+      padding: "15px",
+    },
+    emptyBox: {
+      background: c.surface,
+      border: `1px dashed ${c.goldBorder}`,
+      borderRadius: "16px",
+      textAlign: "center",
+      padding: "30px 15px",
+      marginTop: "12px",
+    },
+    productList: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "10px",
+    },
+    productCard: {
+      background: c.surface,
+      border: `1px solid ${c.border}`,
+      borderRadius: "13px",
+      padding: "13px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: "8px",
+      flexWrap: "wrap",
+    },
+    productInfo: {
+      display: "flex",
+      alignItems: "center",
+      gap: "11px",
+      minWidth: 0,
+    },
+    productNumber: {
+      width: "34px",
+      height: "34px",
+      borderRadius: "10px",
+      background: c.numberBg,
+      color: gold,
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      fontWeight: "bold",
+      flexShrink: 0,
+    },
+    productName: {
+      color: c.text,
+      fontSize: "14px",
+      overflowWrap: "anywhere",
+    },
+    productCategory: {
+      color: c.muted,
+      fontSize: "11px",
+      marginTop: "5px",
+    },
+    actions: {
+      display: "flex",
+      gap: "6px",
+      flexWrap: "wrap",
+    },
+    editButton: {
+      background: c.editBg,
+      color: c.editText,
+      border: "1px solid #7188b5",
+      borderRadius: "8px",
+      padding: "8px 9px",
+      fontSize: "11px",
+      display: "flex",
+      alignItems: "center",
+      gap: "4px",
+    },
+    deleteButton: {
+      background: c.deleteBg,
+      color: c.deleteText,
+      border: "1px solid #a75c5c",
+      borderRadius: "8px",
+      padding: "8px 9px",
+      fontSize: "11px",
+      display: "flex",
+      alignItems: "center",
+      gap: "4px",
+    },
+    footer: {
+      textAlign: "center",
+      color: c.muted,
+      fontSize: "12px",
+      marginTop: "40px",
+      paddingBottom: "15px",
+    },
+  };
+
   if (authChecking) {
     return (
       <main style={styles.loading}>
-        <div style={styles.loader}></div>
         <p>تکایە چاوەڕێ بکە...</p>
       </main>
     );
@@ -174,7 +564,6 @@ export default function Products() {
 
         body {
           margin: 0;
-          background: #090909;
           font-family: Arial, sans-serif;
         }
 
@@ -193,17 +582,12 @@ export default function Products() {
           cursor: not-allowed;
         }
 
-        .product-card {
-          transition: 0.2s;
-        }
-
         .product-card:hover {
           border-color: #d6ad55 !important;
           transform: translateY(-2px);
         }
 
         .category-card:hover {
-          background: #282117 !important;
           border-color: #d6ad55 !important;
         }
 
@@ -223,7 +607,6 @@ export default function Products() {
                 هەموو کاڵاکانت لە یەک شوێن بەڕێوەببە
               </p>
             </div>
-
             <div style={styles.logo}>🛒</div>
           </div>
 
@@ -240,7 +623,9 @@ export default function Products() {
             <div style={styles.sectionHeading}>
               <div>
                 <h2 style={styles.title}>پۆلەکانی کاڵا</h2>
-                <p style={styles.subtitle}>پۆلێک هەڵبژێرە بۆ بینینی کاڵاکان</p>
+                <p style={styles.subtitle}>
+                  پۆلێک هەڵبژێرە بۆ بینینی کاڵاکان
+                </p>
               </div>
               <div style={styles.countBadge}>
                 {categories.length} پۆل
@@ -327,9 +712,7 @@ export default function Products() {
             </div>
 
             {message && (
-              <div style={styles.errorBox}>
-                ⚠️ {message}
-              </div>
+              <div style={styles.errorBox}>⚠️ {message}</div>
             )}
 
             <div style={styles.listHeading}>
@@ -380,8 +763,7 @@ export default function Products() {
                       disabled={loading}
                       style={styles.editButton}
                     >
-                      ✏️
-                      <span>دەستکاری</span>
+                      ✏️ <span>دەستکاری</span>
                     </button>
 
                     <button
@@ -389,8 +771,7 @@ export default function Products() {
                       disabled={loading}
                       style={styles.deleteButton}
                     >
-                      🗑️
-                      <span>سڕینەوە</span>
+                      🗑️ <span>سڕینەوە</span>
                     </button>
                   </div>
                 </div>
@@ -408,333 +789,3 @@ export default function Products() {
     </main>
   );
 }
-
-const styles = {
-  main: {
-    minHeight: "100vh",
-    background: "#090909",
-    color: "#f5f0e5",
-    direction: "rtl",
-    padding: "18px 14px 30px",
-  },
-  container: {
-    maxWidth: "950px",
-    margin: "0 auto",
-  },
-  loading: {
-    minHeight: "100vh",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "#090909",
-    color: "#d6ad55",
-    direction: "rtl",
-  },
-  loader: {
-    width: "32px",
-    height: "32px",
-    border: "3px solid #383024",
-    borderTop: "3px solid #d6ad55",
-    borderRadius: "50%",
-    marginBottom: "12px",
-  },
-  header: {
-    background: "linear-gradient(135deg, #211b11, #111111 65%)",
-    border: "1px solid #554326",
-    borderRadius: "22px",
-    padding: "25px 20px 16px",
-    marginBottom: "28px",
-    boxShadow: "0 12px 35px #00000070",
-  },
-  headerTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "12px",
-  },
-  brand: {
-    color: "#d6ad55",
-    fontSize: "12px",
-    letterSpacing: "3px",
-    fontWeight: "bold",
-    direction: "ltr",
-    textAlign: "right",
-  },
-  headerTitle: {
-    fontSize: "25px",
-    margin: "12px 0 5px",
-    color: "#f5e7c3",
-  },
-  headerText: {
-    color: "#b7aa91",
-    fontSize: "13px",
-    margin: 0,
-  },
-  logo: {
-    width: "65px",
-    height: "65px",
-    borderRadius: "19px",
-    background: "#382d19",
-    border: "1px solid #8b6d35",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "32px",
-    flexShrink: 0,
-  },
-  goldLine: {
-    height: "1px",
-    background: "linear-gradient(90deg, transparent, #d6ad55, transparent)",
-    margin: "20px 0 12px",
-  },
-  headerBottom: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: "8px",
-    color: "#c4b18a",
-    fontSize: "11px",
-    flexWrap: "wrap",
-  },
-  sectionHeading: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    margin: "25px 2px 18px",
-    gap: "10px",
-  },
-  title: {
-    color: "#f2dfb3",
-    fontSize: "23px",
-    margin: "5px 0",
-  },
-  subtitle: {
-    color: "#9e9789",
-    fontSize: "13px",
-    margin: "6px 0",
-  },
-  countBadge: {
-    color: "#e4c77f",
-    background: "#2b2417",
-    border: "1px solid #66502b",
-    borderRadius: "20px",
-    padding: "8px 12px",
-    fontSize: "12px",
-    whiteSpace: "nowrap",
-  },
-  categoryGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "12px",
-  },
-  categoryCard: {
-    minHeight: "125px",
-    position: "relative",
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "17px",
-    padding: "17px 12px",
-    color: "#f0dfbb",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "10px",
-    fontSize: "15px",
-  },
-  categoryIcon: {
-    fontSize: "29px",
-  },
-  categoryArrow: {
-    position: "absolute",
-    left: "12px",
-    bottom: "10px",
-    color: "#d6ad55",
-    fontSize: "17px",
-  },
-  backButton: {
-    background: "#211b11",
-    color: "#e5c67e",
-    border: "1px solid #65502d",
-    padding: "11px 16px",
-    borderRadius: "11px",
-    fontSize: "13px",
-    marginBottom: "14px",
-  },
-  smallGold: {
-    color: "#d6ad55",
-    fontSize: "12px",
-    margin: 0,
-  },
-  categoryLargeIcon: {
-    width: "58px",
-    height: "58px",
-    borderRadius: "17px",
-    background: "#2b2417",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "29px",
-    border: "1px solid #66502b",
-  },
-  panel: {
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "17px",
-    padding: "18px",
-    marginBottom: "16px",
-  },
-  panelTitle: {
-    color: "#e8d5aa",
-    fontSize: "16px",
-    margin: "0 0 15px",
-  },
-  input: {
-    width: "100%",
-    padding: "14px",
-    background: "#0c0c0b",
-    color: "#fff",
-    border: "1px solid #51432d",
-    borderRadius: "10px",
-    fontSize: "15px",
-    textAlign: "right",
-  },
-  addButton: {
-    width: "100%",
-    padding: "14px",
-    marginTop: "11px",
-    background: "linear-gradient(135deg, #d9b45f, #a77b2d)",
-    color: "#17120a",
-    border: "none",
-    borderRadius: "10px",
-    fontSize: "15px",
-    fontWeight: "bold",
-  },
-  searchBox: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "12px",
-    padding: "0 13px",
-    margin: "18px 0",
-  },
-  searchInput: {
-    width: "100%",
-    padding: "14px 0",
-    background: "transparent",
-    color: "white",
-    border: "none",
-    fontSize: "14px",
-    textAlign: "right",
-    outline: "none",
-  },
-  errorBox: {
-    background: "#351919",
-    border: "1px solid #783333",
-    color: "#ffb5b5",
-    padding: "13px",
-    borderRadius: "10px",
-    marginBottom: "14px",
-    fontSize: "13px",
-    overflowWrap: "anywhere",
-  },
-  listHeading: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    margin: "20px 2px 13px",
-  },
-  emptyText: {
-    textAlign: "center",
-    color: "#d6ad55",
-    padding: "15px",
-  },
-  emptyBox: {
-    background: "#171614",
-    border: "1px dashed #66502b",
-    borderRadius: "16px",
-    textAlign: "center",
-    padding: "30px 15px",
-    marginTop: "12px",
-  },
-  productList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-  },
-  productCard: {
-    background: "#171614",
-    border: "1px solid #393126",
-    borderRadius: "13px",
-    padding: "13px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "8px",
-    flexWrap: "wrap",
-  },
-  productInfo: {
-    display: "flex",
-    alignItems: "center",
-    gap: "11px",
-    minWidth: 0,
-  },
-  productNumber: {
-    width: "34px",
-    height: "34px",
-    borderRadius: "10px",
-    background: "#302719",
-    color: "#d6ad55",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    fontWeight: "bold",
-    flexShrink: 0,
-  },
-  productName: {
-    color: "#f1e6cf",
-    fontSize: "14px",
-    overflowWrap: "anywhere",
-  },
-  productCategory: {
-    color: "#9d927c",
-    fontSize: "11px",
-    marginTop: "5px",
-  },
-  actions: {
-    display: "flex",
-    gap: "6px",
-    flexWrap: "wrap",
-  },
-  editButton: {
-    background: "#263044",
-    color: "#c4d6ff",
-    border: "1px solid #394f78",
-    borderRadius: "8px",
-    padding: "8px 9px",
-    fontSize: "11px",
-    display: "flex",
-    alignItems: "center",
-    gap: "4px",
-  },
-  deleteButton: {
-    background: "#351d1d",
-    color: "#ffb5b5",
-    border: "1px solid #713535",
-    borderRadius: "8px",
-    padding: "8px 9px",
-    fontSize: "11px",
-    display: "flex",
-    alignItems: "center",
-    gap: "4px",
-  },
-  footer: {
-    textAlign: "center",
-    color: "#887b63",
-    fontSize: "12px",
-    marginTop: "40px",
-    paddingBottom: "15px",
-  },
-};
