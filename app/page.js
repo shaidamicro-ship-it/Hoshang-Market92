@@ -47,8 +47,16 @@ const sections = [
 
 export default function Home() {
   const router = useRouter();
+
   const [checking, setChecking] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [theme, setTheme] = useState("light");
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("hoshang-theme") || "light";
+    setTheme(savedTheme);
+    document.documentElement.classList.toggle("dark", savedTheme === "dark");
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -95,6 +103,21 @@ export default function Home() {
     router.replace("/login");
   }
 
+  const dark = theme === "dark";
+
+  const colors = {
+    background: dark ? "#121816" : "#f3f7f4",
+    surface: dark ? "#1c2722" : "#ffffff",
+    surfaceTop: dark ? "#26332c" : "#edf3ef",
+    text: dark ? "#e5eee8" : "#173b2b",
+    muted: dark ? "#a6b5aa" : "#64756b",
+    gold: "#c9a33a",
+    goldText: dark ? "#e5bd52" : "#9a741c",
+    border: dark ? "#526044" : "#d6c28a",
+    logoutBg: dark ? "#351714" : "#fff0ed",
+    logoutText: dark ? "#ffd6d2" : "#a83229",
+  };
+
   if (checking) {
     return (
       <main
@@ -104,8 +127,8 @@ export default function Home() {
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          background: "#080808",
-          color: "#e5bd52",
+          background: colors.background,
+          color: colors.goldText,
           fontFamily: "Arial, sans-serif",
         }}
       >
@@ -119,34 +142,34 @@ export default function Home() {
       dir="rtl"
       style={{
         minHeight: "100vh",
-        background: "#101010",
+        background: colors.background,
         padding: "18px",
         fontFamily: "Arial, sans-serif",
-        color: "#f5f0df",
+        color: colors.text,
+        transition: "background 0.25s ease, color 0.25s ease",
       }}
     >
       <header
         style={{
-          background: "linear-gradient(145deg, #080808, #1b1b1b)",
-          border: "2px solid #c9a33a",
+          background: dark
+            ? "linear-gradient(145deg, #080808, #26332c)"
+            : "linear-gradient(145deg, #ffffff, #e7eee8)",
+          border: `2px solid ${colors.gold}`,
           borderRadius: "24px",
           padding: "35px 15px",
           textAlign: "center",
-          boxShadow: "0 8px 25px #00000070",
+          boxShadow: dark
+            ? "0 8px 25px #00000070"
+            : "0 8px 25px #173b2b18",
         }}
       >
-        <div
-          style={{
-            fontSize: "55px",
-            marginBottom: "12px",
-          }}
-        >
+        <div style={{ fontSize: "55px", marginBottom: "12px" }}>
           🛒
         </div>
 
         <h1
           style={{
-            color: "#e5bd52",
+            color: colors.goldText,
             fontSize: "30px",
             margin: "8px 0",
           }}
@@ -158,14 +181,14 @@ export default function Home() {
           style={{
             width: "90px",
             height: "2px",
-            background: "#c9a33a",
+            background: colors.gold,
             margin: "15px auto",
           }}
         />
 
         <p
           style={{
-            color: "#d0c6a8",
+            color: colors.muted,
             fontSize: "15px",
             margin: 0,
           }}
@@ -177,14 +200,14 @@ export default function Home() {
       <section style={{ marginTop: "28px" }}>
         <h2
           style={{
-            color: "#e5bd52",
+            color: colors.goldText,
             fontSize: "23px",
           }}
         >
           بەخێربێیت 🌿
         </h2>
 
-        <p style={{ color: "#aaa", marginBottom: "20px" }}>
+        <p style={{ color: colors.muted, marginBottom: "20px" }}>
           بەشی دڵخوازت هەڵبژێرە
         </p>
 
@@ -201,18 +224,23 @@ export default function Home() {
               href={item.href}
               style={{
                 minHeight: "155px",
-                background: "linear-gradient(145deg, #202020, #151515)",
-                border: "1px solid #9e7c2b",
+                background: dark
+                  ? "linear-gradient(145deg, #26332c, #1c2722)"
+                  : "linear-gradient(145deg, #ffffff, #edf3ef)",
+                border: `1px solid ${colors.border}`,
                 borderRadius: "19px",
                 padding: "20px 8px",
                 textAlign: "center",
                 textDecoration: "none",
-                color: "#f5f0df",
-                boxShadow: "0 5px 15px #00000050",
+                color: colors.text,
+                boxShadow: dark
+                  ? "0 5px 15px #00000040"
+                  : "0 5px 15px #173b2b12",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
+                transition: "background 0.25s ease",
               }}
             >
               <div style={{ fontSize: "39px" }}>
@@ -221,7 +249,7 @@ export default function Home() {
 
               <h3
                 style={{
-                  color: "#e5bd52",
+                  color: colors.goldText,
                   fontSize: "19px",
                   margin: "13px 0 8px",
                 }}
@@ -231,7 +259,7 @@ export default function Home() {
 
               <small
                 style={{
-                  color: "#b9b3a2",
+                  color: colors.muted,
                   fontSize: "12px",
                 }}
               >
@@ -249,10 +277,10 @@ export default function Home() {
           width: "100%",
           marginTop: "28px",
           padding: "16px",
-          border: "1px solid #a83a32",
+          border: `1px solid ${colors.logoutText}`,
           borderRadius: "14px",
-          background: "#351714",
-          color: "#ffd6d2",
+          background: colors.logoutBg,
+          color: colors.logoutText,
           fontSize: "16px",
           fontWeight: "bold",
           cursor: "pointer",
@@ -267,7 +295,7 @@ export default function Home() {
           textAlign: "center",
           marginTop: "35px",
           paddingBottom: "15px",
-          color: "#a58b4a",
+          color: colors.goldText,
           fontSize: "13px",
         }}
       >
