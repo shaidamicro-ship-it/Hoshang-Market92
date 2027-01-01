@@ -15,6 +15,22 @@ function localDate(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+// جیاکردنەوەی هەر سێ ژمارە بە کۆما
+function formatAmountInput(value) {
+  let raw = String(value ?? "").replace(/,/g, "").replace(/[^\d.]/g, "");
+
+  const parts = raw.split(".");
+  const integerPart = (parts[0] || "").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const decimalPart = parts.length > 1 ? "." + parts.slice(1).join("") : "";
+
+  return integerPart + decimalPart;
+}
+
+// لابردنی کۆما بۆ هەژمارکردن و پاشەکەوتکردن
+function parseAmount(value) {
+  return Number(String(value ?? "").replace(/,/g, "")) || 0;
+}
+
 const money = (value) =>
   Number(value || 0).toLocaleString("en-US") + " د.ع";
 
@@ -243,7 +259,9 @@ export default function AccountingPage() {
   async function saveEntry(e) {
     e.preventDefault();
 
-    if (!amount || Number(amount) <= 0) {
+    const numericAmount = parseAmount(amount);
+
+    if (!numericAmount || numericAmount <= 0) {
       alert("تکایە بڕێکی دروست بنووسە.");
       return;
     }
@@ -254,7 +272,7 @@ export default function AccountingPage() {
     const record = {
       store_id: STORE_ID,
       entry_type: type,
-      amount: Number(amount),
+      amount: numericAmount,
       entry_date: entryDate,
       notes: notes.trim(),
       updated_at: new Date().toISOString(),
@@ -283,7 +301,7 @@ export default function AccountingPage() {
   function editEntry(item) {
     setEditingId(item.id);
     setType(item.entry_type);
-    setAmount(String(item.amount));
+    setAmount(formatAmountInput(item.amount));
     setEntryDate(item.entry_date);
     setNotes(item.notes || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -389,12 +407,14 @@ export default function AccountingPage() {
   async function saveDebt(e) {
     e.preventDefault();
 
+    const numericDebtAmount = parseAmount(debtAmount);
+
     if (!supplierId) {
       alert("تکایە دابینکەرێک هەڵبژێرە.");
       return;
     }
 
-    if (!debtAmount || Number(debtAmount) <= 0) {
+    if (!numericDebtAmount || numericDebtAmount <= 0) {
       alert("تکایە بڕی قەرز بە دروستی بنووسە.");
       return;
     }
@@ -412,7 +432,7 @@ export default function AccountingPage() {
       .insert({
         store_id: STORE_ID,
         supplier_id: supplierId,
-        amount: Number(debtAmount),
+        amount: numericDebtAmount,
         debt_date: debtDate,
         notes: debtNotes.trim(),
       })
@@ -470,7 +490,7 @@ export default function AccountingPage() {
     if (!selectedDebt) return;
 
     const remaining = getRemaining(selectedDebt);
-    const value = Number(paymentAmount);
+    const value = parseAmount(paymentAmount);
 
     if (!value || value <= 0) {
       alert("تکایە بڕی پارەدان بنووسە.");
@@ -801,12 +821,11 @@ export default function AccountingPage() {
 
                 <label style={label}>بڕی پارە (دینار)</label>
                 <input
-                  type="number"
-                  min="1"
-                  step="any"
+                  type="text"
+                  inputMode="decimal"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="بڕی پارە بنووسە"
+                  onChange={(e) => setAmount(formatAmountInput(e.target.value))}
+                  placeholder="وەک: 1,000,000"
                   required
                   style={input}
                 />
@@ -1060,13 +1079,12 @@ export default function AccountingPage() {
 
                 <label style={label}>بڕی قەرز (دینار)</label>
                 <input
-                  type="number"
-                  min="1"
-                  step="any"
+                  type="text"
+                  inputMode="decimal"
                   required
                   value={debtAmount}
-                  onChange={(e) => setDebtAmount(e.target.value)}
-                  placeholder="بڕی قەرز بنووسە"
+                  onChange={(e) => setDebtAmount(formatAmountInput(e.target.value))}
+                  placeholder="وەک: 1,000,000"
                   style={input}
                 />
 
@@ -1313,13 +1331,12 @@ export default function AccountingPage() {
               <form onSubmit={savePayment}>
                 <label style={label}>بڕی پارەدان (دینار)</label>
                 <input
-                  type="number"
-                  min="1"
-                  max={getRemaining(selectedDebt)}
-                  step="any"
+                  type="text"
+                  inputMode="decimal"
                   required
                   value={paymentAmount}
-                  onChange={(e) => setPaymentAmount(e.target.value)}
+                  onChange={(e) => setPaymentAmount(formatAmountInput(e.target.value))}
+                  placeholder="وەک: 1,000,000"
                   style={input}
                 />
 
